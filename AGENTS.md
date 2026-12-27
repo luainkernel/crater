@@ -19,6 +19,7 @@ cloned here (luainkernel/luaebpf#218).
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `doc/style/` | the style of both projects' sites: LDoc's template and stylesheet, the scripts and the fonts of a page, and the page GitHub Pages answers a missing path with; its `README.md` says what a project gives it and how a site is built |
 | `tests/doc/` | `site.sh`, which builds the site of `sample/`, a project with a name, releases and links of its own, with `doc/style/`, and reads its pages |
+| `lunatic/` | the rule `lunatic`, the compiler of kernel Lua bytecode, is built with |
 | `harness/` | the harness (luainkernel/harness), mounted as a submodule |
 | `.agents/harness.conf` | what the shared scripts of `harness/` read of crater |
 | `.claude/` | Claude Code's wiring of the guards, the checks, the skills, the agents and the rules, with no logic of its own |
