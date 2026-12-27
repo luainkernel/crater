@@ -17,6 +17,8 @@ cloned here (luainkernel/luaebpf#218).
 | `tests/` | the tests, which run on the host's Lua: `lib/load.lua` loads each module of `lib/`; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
+| `doc/style/` | the style of both projects' sites: LDoc's template and stylesheet, the scripts and the fonts of a page, and the page GitHub Pages answers a missing path with; its `README.md` says what a project gives it and how a site is built |
+| `tests/doc/` | `site.sh`, which builds the site of `sample/`, a project with a name, releases and links of its own, with `doc/style/`, and reads its pages |
 | `harness/` | the harness (luainkernel/harness), mounted as a submodule |
 | `.agents/harness.conf` | what the shared scripts of `harness/` read of crater |
 | `.claude/` | Claude Code's wiring of the guards, the checks, the skills, the agents and the rules, with no logic of its own |
@@ -52,6 +54,10 @@ A project that mounts crater generates its tables, and the LDoc pages of them, f
 `.github/workflows/autogen.yml` runs both calls on the headers of three kernel series, with the shared list alone and
 with `tests/autogen/specs.lua` beside it, and on a big-endian MIPS tree. It compares nothing with Lunatik's tables,
 since no step may read Lunatik.
+
+The test of the sites' style needs LDoc and `lua5.5`, and `.github/workflows/doc.yml` runs it:
+
+    bash tests/doc/site.sh
 
 ### Checks
 
