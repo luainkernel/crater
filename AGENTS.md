@@ -15,6 +15,8 @@ cloned here (luainkernel/luaebpf#218).
 |------|------------------|
 | `lib/` | the Lua modules both projects require, in the kernel and on the host: `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout |
 | `tests/` | the tests, which run on the host's Lua: `lib/load.lua` loads each module of `lib/` |
+| `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
+| `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `harness/` | the harness (luainkernel/harness), mounted as a submodule |
 | `.agents/harness.conf` | what the shared scripts of `harness/` read of crater |
 | `.claude/` | Claude Code's wiring of the guards, the checks, the skills, the agents and the rules, with no logic of its own |
@@ -32,12 +34,30 @@ which has no float, and require no module of either project. The test needs no k
 
 `.github/workflows/tests.yml` runs it.
 
+A project that mounts crater generates its tables, and the LDoc pages of them, from its own build:
+
+    lua5.5 autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
+    lua5.5 autogen/ldoc.lua <OUT> [<SPECS>...]
+
+* `<KBUILD>` is the build tree of the kernel whose headers `autogen.lua` reads, `/lib/modules/<release>/build` for an
+  installed one, and `<KERNEL_RELEASE>` its release, which each file names.
+* `<OUT>` is the directory of the output, and nothing is written outside it. `autogen.lua` takes an absolute path,
+  writes `linux/*.lua` and `lunatik/config.lua` there beside kbuild's own files, and removes the `linux/*.lua` an
+  earlier run left. `ldoc.lua` writes the page of each of those tables in `<OUT>` itself, and removes nothing.
+* `<MODULES>` is one argument, the names `config.modules` lists, in full and split at blanks,
+  to which crater adds none; it may be empty.
+* Each `<SPECS>` is a list of the project's own, of the form of `autogen/specs.lua`, which is always read first. The
+  lists are read as one: a table whose rows come from two holds the rows of both.
+
 ### Checks
 
 crater has no checks of its own: the shared ones run from `harness/tools/checks/`, reading this tree
 through `.agents/harness.conf`.
 
 ## Deciding what to change
+
+A row of constants moves to `autogen/specs.lua` when luaebpf's compiler or one of its program files first needs it,
+and stays in the list of the project that reads it until then.
 
 A need of crater is read in the two projects that mount it, and a change to what they call is weighed in
 both.
