@@ -1,0 +1,27 @@
+#
+# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+#
+
+name: Tests
+on:
+  pull_request:
+  push:
+    branches:
+    - master
+jobs:
+  tests:
+    name: Modules on the host's Lua
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        # the harness's retry.sh
+        submodules: true
+    - name: Install dependencies
+      # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
+      run: bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq lua5.5'
+    - name: Load class and struct
+      run: lua5.5 tests/lib/load.lua
+

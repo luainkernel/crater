@@ -13,6 +13,8 @@ cloned here (luainkernel/luaebpf#218).
 
 | Path | What lives there |
 |------|------------------|
+| `lib/` | the Lua modules both projects require, in the kernel and on the host: `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout |
+| `tests/` | the tests, which run on the host's Lua: `lib/load.lua` loads each module of `lib/` |
 | `harness/` | the harness (luainkernel/harness), mounted as a submodule |
 | `.agents/harness.conf` | what the shared scripts of `harness/` read of crater |
 | `.claude/` | Claude Code's wiring of the guards, the checks, the skills, the agents and the rules, with no logic of its own |
@@ -21,6 +23,13 @@ cloned here (luainkernel/luaebpf#218).
 ## Build, install, test
 
 crater installs nothing: each project that mounts it installs what it uses, under its own name.
+
+The modules of `lib/` are found on the Lua path, as `require("class")`. They are written for the kernel's Lua,
+which has no float, and require no module of either project. The test needs no kernel module:
+
+    lua5.5 tests/lib/load.lua
+
+`.github/workflows/tests.yml` runs it.
 
 ### Checks
 
