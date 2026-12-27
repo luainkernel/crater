@@ -3,15 +3,17 @@
 SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 SPDX-License-Identifier: MIT OR GPL-2.0-only
 
-GitHub Pages answers a missing path with this file, at the path asked for: the version switch links
-<kind>/<name>.html under a version's root, which ../ then is, and /lunatik/ is the site's at any depth
+GitHub Pages answers a missing path with this file, at the address asked for, so the relative link below
+resolves from there: for a missing <kind>/<name>.html of a version, ../ is that version's root. A project that
+copies the file replaces PROJECT by its name and SITE by the path its site is served at, with a slash at both
+ends, each together with the at signs around it
 -->
 <html lang="en">
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Page not found · Lunatik</title>
-    <link rel="stylesheet" href="/lunatik/ldoc.css" type="text/css"/>
+    <title>Page not found · @PROJECT@</title>
+    <link rel="stylesheet" href="@SITE@ldoc.css" type="text/css"/>
 </head>
 <body>
 <main class="hero">
@@ -21,7 +23,7 @@ GitHub Pages answers a missing path with this file, at the path asked for: the v
     <p class="hero-lead">This version of the documentation has no page at this address.</p>
     <div class="hero-actions">
         <a class="btn primary" href="../index.html">This version's home</a>
-        <a class="btn" href="/lunatik/">Latest release</a>
+        <a class="btn" href="@SITE@">Latest release</a>
     </div>
 </div>
 </div>
