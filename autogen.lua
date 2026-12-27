@@ -12,33 +12,37 @@
 --     specs
 --       │
 --       ▼
---     autogen/dump_N.c             (one per unique header)
+--     <OUT>/dump_N.c               (one per unique header)
 --       │  kbuild: cpp -E -dD
 --       ▼
---     autogen/dump_N.pp            (directives preserved, enums expanded)
+--     <OUT>/dump_N.pp              (directives preserved, enums expanded)
 --       │  scan for prefix in #define lines + enum bodies
 --       ▼
---     autogen/extract.c            (#include + DEFINE(name, (long long)(name)) per candidate)
+--     <OUT>/extract.c              (#include + DEFINE(name, (long long)(name)) per candidate)
 --       │  kbuild: cc -S
 --       ▼
---     autogen/extract.s            (`.ascii "->sym val"` per DEFINE, asm-offsets pattern)
+--     <OUT>/extract.s              (`.ascii "->sym val"` per DEFINE, asm-offsets pattern)
 --       │
 --       ▼
---     autogen/linux/<module>.lua  +  autogen/lunatik/config.lua
+--     <OUT>/linux/<module>.lua  +  <OUT>/lunatik/config.lua
 --
 -- Each phase lives in its own table: `enumerate` produces candidate names,
 -- `extract` resolves them to integer values, `emit` writes the Lua output.
 -- `util` holds file/shell helpers shared across phases.
 --
+-- The specs are those of autogen/specs.lua and of each `<SPECS>`, a file that
+-- returns a list of the same form. `<OUT>` is an absolute path, since kbuild
+-- takes a relative one from the kernel's tree. `<MODULES>` is one argument, the
+-- names of `config.modules` split at blanks.
+--
 -- @script autogen
--- @usage lua5.5 autogen.lua <KBUILD> <KERNEL_RELEASE> <LUNATIK_MODULES>
+-- @usage lua5.5 autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
 
-local KBUILD, KERNEL, LUNATIK_MODULES = arg[1], arg[2], arg[3]
+local KBUILD, KERNEL, OUT, MODULES = arg[1], arg[2], arg[3], arg[4]
 
-local ROOT = os.getenv("PWD") or error(arg[0] .. ": PWD not set")
-local BASE = ROOT .. "/autogen"
+local DIR = (arg[0]:match("^(.*)/") or ".") .. "/autogen"
 
-local specs = dofile(BASE .. "/specs.lua")
+local specs = dofile(DIR .. "/lists.lua").read(DIR, select(5, ...))
 
 local BANNER = [[
 /*
@@ -102,13 +106,13 @@ function util.sorted(set)
 	return list
 end
 
---- Invoke kbuild in `autogen/` to build the given whitespace-separated
+--- Invoke kbuild in `<OUT>` to build the given whitespace-separated
 -- target list. Writes `targets.mk` with `always-y := <targets>` first so
 -- kbuild's pattern rules resolve them.
 -- @tparam string targets
 function util.run_kbuild(targets)
-	util.spit(BASE .. "/targets.mk", "always-y := " .. targets .. "\n")
-	util.run("make -C %s M=%s >&2", KBUILD, BASE)
+	util.spit(OUT .. "/targets.mk", "always-y := " .. targets .. "\n")
+	util.run("make -C '%s' M='%s' >&2", KBUILD, OUT)
 end
 
 local enumerate = {}
@@ -148,7 +152,7 @@ end
 -- @tparam {table,...} dumps
 function enumerate.write_stubs(dumps)
 	for _, dump in ipairs(dumps) do
-		util.spit(("%s/%s.c"):format(BASE, dump.name), BANNER .. include(dump))
+		util.spit(("%s/%s.c"):format(OUT, dump.name), BANNER .. include(dump))
 	end
 end
 
@@ -183,7 +187,7 @@ end
 -- @tparam table spec
 -- @treturn {string,...} names matching `spec.prefix`, sorted
 function enumerate.candidates(spec)
-	local text = util.slurp(("%s/%s.pp"):format(BASE, spec.dump.name))
+	local text = util.slurp(("%s/%s.pp"):format(OUT, spec.dump.name))
 	local seen = {}
 
 	local define_pattern = "^#define%s+(" .. spec.prefix .. "[%w_]+)%s+(.+)$"
@@ -265,13 +269,13 @@ function extract.write(dumps, candidates)
 		end
 	end
 	table.insert(parts, "\treturn 0;\n}\n")
-	util.spit(BASE .. "/extract.c", table.concat(parts))
+	util.spit(OUT .. "/extract.c", table.concat(parts))
 end
 
 -- Emit a struct's layout as a Lua table literal: `{ size = N, fields = {
 -- {name, offset, size, signed}, ... } }`, fields in offset order. Validates
 -- that fields neither overlap nor exceed the total size (catches a union).
--- The format-string derivation lives in `lib/struct.lua`, not here.
+-- The format-string derivation lives in the `struct` module, not here.
 local function struct_facts(name, fields, total)
 	local list = {}
 	for fname, f in pairs(fields) do
@@ -347,7 +351,7 @@ function extract.parse()
 	local modules, order = {}, {}
 	local current, struct
 
-	for line in io.lines(BASE .. "/extract.s") do
+	for line in io.lines(OUT .. "/extract.s") do
 		local ascii = line:match('%.ascii%s*"(.-)"')
 		if ascii then
 			local mname, mprefix, mstrip = ascii:match('^%-%>#module%s+(%S+)%s+(%S+)%s+(%d+)$')
@@ -425,7 +429,7 @@ end
 -- @tparam string top top-level group name (e.g. `"eth"`, `"nf"`)
 -- @tparam {table,...} mods module records produced by `extract.parse`
 function emit.module(top, mods)
-	local out <close> = assert(io.open(("%s/linux/%s.lua"):format(BASE, top), "w"))
+	local out <close> = assert(io.open(("%s/linux/%s.lua"):format(OUT, top), "w"))
 	out:write("-- auto-generated, do not edit\n")
 	out:write("-- kernel: ", KERNEL, "\n\n")
 	out:write("local ", top, " = {}\n")
@@ -442,30 +446,32 @@ function emit.module(top, mods)
 	out:write("\nreturn ", top, "\n\n")
 end
 
---- Write autogen/lunatik/config.lua with kernel version and module list.
+--- Write `<OUT>/lunatik/config.lua` with kernel version and module list.
 function emit.config()
 	local version = util.slurp(KBUILD .. "/include/generated/uapi/linux/version.h")
 		:match("#define LINUX_VERSION_CODE (%d+)")
 	local autoconf = util.slurp(KBUILD .. "/include/generated/autoconf.h")
 	local unaligned = autoconf:find("\n#define CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS 1\n", 1, true) ~= nil
 	local bigendian = autoconf:find("\n#define CONFIG_CPU_BIG_ENDIAN 1\n", 1, true) ~= nil
-	local out <close> = assert(io.open(BASE .. "/lunatik/config.lua", "w"))
+	local out <close> = assert(io.open(OUT .. "/lunatik/config.lua", "w"))
 	out:write("-- auto-generated, do not edit\n")
 	out:write("-- kernel: ", KERNEL, "\n\n")
 	out:write("local config = {}\n\n")
 	out:write("config.kernel_version = ", version, "\n")
 	out:write("config.efficient_unaligned_access = ", tostring(unaligned), "\n")
 	out:write("config.cpu_big_endian = ", tostring(bigendian), "\n")
-	out:write('config.modules = {\n\t"lunatik",\n')
-	for m in LUNATIK_MODULES:gmatch("%S+") do
-		out:write('\t"lua', m:lower(), '",\n')
-	end
-	out:write('\t"lunatik_run"\n}\n\nreturn config\n\n')
+	local names = {}
+	for name in MODULES:gmatch("%S+") do table.insert(names, ('\t"%s"'):format(name)) end
+	out:write("config.modules = {\n", table.concat(names, ",\n"), "\n}\n\nreturn config\n\n")
 end
 
-if not (KBUILD and KERNEL and LUNATIK_MODULES) then
-	util.die("usage: lua5.5 %s <KBUILD> <KERNEL_RELEASE> <LUNATIK_MODULES>", arg[0])
+if #arg < 4 or OUT:sub(1, 1) ~= "/" then
+	util.die("usage: lua5.5 %s <KBUILD> <KERNEL_RELEASE> </absolute/OUT> <MODULES> [<SPECS>...]", arg[0])
 end
+
+util.run("mkdir -p '%s/linux' '%s/lunatik'", OUT, OUT)
+util.run("rm -f '%s'/linux/*.lua", OUT) -- an earlier run may have named another list
+util.spit(OUT .. "/Kbuild", util.slurp(DIR .. "/Kbuild"))
 
 local dumps = enumerate.plan()
 enumerate.write_stubs(dumps)

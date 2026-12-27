@@ -6,14 +6,20 @@
 -- a `prefix` and produces a table of integer constants (keyed by the constant
 -- name with `prefix` stripped, unless `strip` is false). A struct spec carries `struct` and `fields`
 -- and produces a layout descriptor (per-field offset/size/signedness + total
--- size); `lib/struct.lua` turns that into a `string.pack` codec. Each entry
--- feeds one autogen/linux/<module>.lua.
+-- size); the `struct` module turns that into a `string.pack` codec. Each entry
+-- feeds one <OUT>/linux/<module>.lua.
+--
+-- The rows here are those every project gets; a project names lists of its own,
+-- of the same form, on the command line of autogen.lua and autogen/ldoc.lua.
 --
 -- @field header path relative to $(KBUILD)/include
 -- @field module name of the resulting Lua module
 -- @field desc   short LDoc description used by autogen/ldoc.lua
 -- @field prefix constant prefix (constant specs)
 -- @field strip  false keeps `prefix` in the keys (constant specs)
+-- @field include the only names to take, a list, each without `prefix` (constant specs)
+-- @field exclude the names to drop, by a longer prefix or a list of them (constant specs)
+-- @field optional true for a header some kernels lack, where the table is empty (constant specs)
 -- @field struct kernel struct name (struct specs)
 -- @field as     Lua key for the layout (struct specs); defaults to `struct`
 -- @field fields the struct's scalar fields (struct specs); order is free

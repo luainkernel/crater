@@ -2,28 +2,24 @@
 -- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- Generate LDoc stubs from autogen/specs.lua.
+-- Generate LDoc stubs from autogen/specs.lua and the lists a project names.
 --
--- The real autogen output (`autogen/linux/*.lua`) only exists after a
--- kernel build and its contents depend on the kernel version/arch. LDoc
--- runs in CI without a kernel build, so these stubs provide the stable
--- API surface (module names, grouping, description, provenance) that
--- LDoc can render independently of any build artefact.
+-- The real autogen output (`linux/*.lua` of autogen.lua's `<OUT>`) only exists after a
+-- kernel build and its contents depend on the kernel version/arch. These
+-- stubs provide the stable API surface (module names, grouping, description,
+-- provenance) that LDoc can render independently of any build artefact.
 --
--- Stubs live at `lib/linux/` because LDoc deduces module names from the
--- source path (stripping the `lib/` base) before honoring `@module`
--- tags; a file at `lib/linux/nf.lua` resolves to `linux.nf`, which is
--- what we want. They are gitignored, cleaned by `make clean`, and not
--- copied by `scripts_install` -- only `autogen/linux/*.lua` goes to the
--- runtime path at `/lib/modules/lua/linux/`.
+-- `<OUT>` holds the stubs themselves and is named `linux`, because LDoc
+-- deduces module names from the source path before honoring `@module` tags:
+-- under a source directory `lib`, `lib/linux/bpf.lua` resolves to `linux.bpf`.
 --
 -- @script autogen/ldoc
--- @usage lua5.5 autogen/ldoc.lua [<out-dir>]
+-- @usage lua5.5 autogen/ldoc.lua <OUT> [<SPECS>...]
 
-local OUT = arg[1] or "lib/linux"
-local SPECS = "autogen/specs.lua"
+local OUT = arg[1] or error("usage: lua5.5 " .. arg[0] .. " <OUT> [<SPECS>...]", 0)
+local DIR = arg[0]:match("^(.*)/") or "."
 
-local specs = dofile(SPECS)
+local specs = dofile(DIR .. "/lists.lua").read(DIR, select(2, ...))
 
 local tops, order = {}, {}
 for _, spec in ipairs(specs) do
