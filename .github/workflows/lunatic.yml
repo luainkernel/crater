@@ -1,0 +1,53 @@
+#
+# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+#
+
+name: Lunatic
+on:
+  pull_request:
+  push:
+    branches:
+    - master
+jobs:
+  lunatic:
+    name: Build lunatic and compile with it
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # not the checkout, as a project that mounts crater builds from its own directory
+        working-directory: /tmp
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        # the harness's retry.sh
+        submodules: true
+    - name: Clone the two forks
+      run: |
+        for fork in lua luac; do
+          bash "$GITHUB_WORKSPACE/harness/tools/retry.sh" 5 90 git clone -q --depth 1 "https://github.com/luainkernel/$fork"
+        done
+    - name: Build from a project's makefile
+      run: |
+        cat > kernel.c <<'EOF'
+        #include <lua.h>
+        _Static_assert((lua_Number)1.5 == 1, "lua_Number is not the kernel's integer");
+        int main(void) { return 0; }
+        EOF
+        cat > Makefile <<'EOF'
+        all: bin/lunatic kernel
+        LUNATIC := bin/lunatic
+        LUNATIC_LUA := lua
+        LUNATIC_LUAC := luac
+        include ${GITHUB_WORKSPACE}/lunatic/Makefile
+        kernel: kernel.c ; ${HOSTCC} ${LUNATIC_CFLAGS} -o $@ $<
+        EOF
+        make
+    - name: Compile a chunk
+      run: |
+        echo 'return 7 // 2' > chunk.lua
+        bin/lunatic -o chunk.luac chunk.lua
+        bin/lunatic -l chunk.luac | tee listing
+        grep -Eq 'LOADI.* 3$' listing || { echo "the chunk does not hold 7 // 2"; exit 1; }
+
