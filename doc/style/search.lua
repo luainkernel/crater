@@ -61,5 +61,5 @@ for _, page in ipairs(pages("topics")) do
 end
 
 local out <close> = assert(io.open(dir .. "/search.js", "w"))
-out:write("window.LUNATIK_SEARCH = [\n", table.concat(index, ",\n"), "\n];\n")
+out:write("window.SEARCH_INDEX = [\n", table.concat(index, ",\n"), "\n];\n")
 
