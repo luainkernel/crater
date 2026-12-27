@@ -22,6 +22,6 @@ jobs:
     - name: Install dependencies
       # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
       run: bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq lua5.5'
-    - name: Load class and struct
-      run: lua5.5 tests/lib/load.lua
+    - name: Test class and struct
+      run: lua5.5 tests/lib/contract.lua
 
