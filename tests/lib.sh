@@ -37,8 +37,8 @@ skip_script() {
 KTAP_ERRORS='(\.lua:[0-9]+|\?:\?):|Lua warning:|WARNING:|UBSAN:|Internal error:|Unexpected kernel BRK|\bBUG:|Oops:|general protection|kernel BUG at|Unable to handle kernel'
 # the kernel's half alone, for a log that carries a Lua error on purpose
 KTAP_KERNEL_ERRORS=${KTAP_ERRORS#*Lua warning:|}
-# A thread body raising a bare errno carries no position for the pattern above to match, and
-# luathread spells its death and its three benign stops alike, so the level is what parts them.
+# A thread body that raises a bare errno logs no position for KTAP_ERRORS to match, and luathread logs
+# a benign stop in the same form, so check_dmesg looks for this pattern only among the messages of level err.
 KTAP_ERRORS_ERR='luathread: \['
 
 mark_dmesg() { dmesg -C 2>/dev/null; }
@@ -55,7 +55,7 @@ check_dmesg() {
 	return 1
 }
 
-# passed <case>: tests.lib reports PASS and the name of each case that passed
+# passed <case>: Lunatik's tests.lib reports PASS and the name of each case that passed
 passed() { dmesg_since | grep -qE "PASS[[:space:]]$1\$"; }
 
 comment() { while IFS= read -r line; do echo "# $line"; done <<< "$1"; }
@@ -63,9 +63,9 @@ comment() { while IFS= read -r line; do echo "# $line"; done <<< "$1"; }
 # polls a condition the kernel reaches on another task after the stimulus returns, a deferred
 # callback or release: awaited <command...> runs it ten times a second, up to $TRIES times (50)
 awaited() { for _ in $(seq "${TRIES:-50}"); do "$@" && return 0; sleep 0.1; done; return 1; }
-# what several scripts await: dmesg_reaches <text> <n>, <n> lines of the log since mark_dmesg carry
+# conditions for awaited: dmesg_reaches <text> <n>, at least <n> lines of the log since mark_dmesg carry
 # <text>; listens <-t|-u> <port>, a TCP or a UDP socket listens on <port>; gone <device>, no link has
-# that name; wlan_listed, a wlan interface is, as mac80211_hwsim registers its radios once loaded
+# that name; wlan_listed, some link has wlan in its name
 dmesg_reaches() { [ "$(dmesg_since | grep -cF "$1")" -ge "$2" ]; }
 listens() { [ -n "$(ss -Hln "$1" "sport = :$2" 2>/dev/null)" ]; }
 gone() { ! ip link show "$1" > /dev/null 2>&1; }
@@ -148,7 +148,7 @@ xmit_remove() {
 pidns() { unshare --pid --fork lunatik "$@"; }
 
 # only in the initial pid namespace, whose inode is PROC_PID_INIT_INO, are the shell's pids the numbers
-# task:pid() returns
+# Lunatik's task:pid() returns
 initpidns() { [ "$(readlink /proc/self/ns/pid)" = "pid:[4026531836]" ]; }
 
 # a script that fails reports its error on the output.
@@ -175,9 +175,8 @@ run_test() {
 	return 1
 }
 
-# served_case <description> <command...> passes the case when the command succeeds, and fails it with what the command
-# printed when it does not, except where that names an algorithm the kernel serves no provider of, the message
-# tests/lib.lua's alloc raises for ENOENT: there the case skips
+# served_case <description> <command...> passes the case when the command succeeds, skips it when the command
+# fails and prints "the kernel serves no <algorithm>", and otherwise fails it with what the command printed
 served_case() {
 	local name=$1 output unserved
 	shift
@@ -284,7 +283,8 @@ fail() {
 	exit 1
 }
 
-# errname gives "unknown" for every errno without CONFIG_SYMBOLIC_ERRNAME, and the suites assert the names it gives
+# Lunatik's linux.errname gives "unknown" for every errno without CONFIG_SYMBOLIC_ERRNAME, and the suites
+# assert the names it gives
 errnames() {
 	local config
 	config=$({ zcat /proc/config.gz || cat "/boot/config-$(uname -r)"; } 2>/dev/null)
