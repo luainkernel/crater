@@ -9,7 +9,7 @@
 # local function M(txt,item) return ldoc.markup(txt,item,ldoc.plain) end
 # local HOME = 'README.md'
 # local GITHUB = ldoc.vars.github
-# -- the Lunatik mark: the planet with its hole, drawn once for the header and the favicon
+# -- the path of the logo's disc with a hole in it, which the favicon and the header both draw
 # local LOGO = 'M41 28.5a28.1 28.1 0 1 0 56.2 0a28.1 28.1 0 1 0 -56.2 0ZM46.6 40.3a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0Z'
 # local REPO = GITHUB .. '/blob/master/'
 # local up = module and '../' or ''
