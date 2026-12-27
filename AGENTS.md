@@ -14,7 +14,7 @@ cloned here (luainkernel/luaebpf#218).
 | Path | What lives there |
 |------|------------------|
 | `lib/` | the Lua modules both projects require, in the kernel and on the host: `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout |
-| `tests/` | the tests, which run on the host's Lua: `lib/load.lua` loads each module of `lib/` |
+| `tests/` | the tests, which run on the host's Lua: `lib/load.lua` loads each module of `lib/`; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `harness/` | the harness (luainkernel/harness), mounted as a submodule |
@@ -48,6 +48,10 @@ A project that mounts crater generates its tables, and the LDoc pages of them, f
   to which crater adds none; it may be empty.
 * Each `<SPECS>` is a list of the project's own, of the form of `autogen/specs.lua`, which is always read first. The
   lists are read as one: a table whose rows come from two holds the rows of both.
+
+`.github/workflows/autogen.yml` runs both calls on the headers of three kernel series, with the shared list alone and
+with `tests/autogen/specs.lua` beside it, and on a big-endian MIPS tree. It compares nothing with Lunatik's tables,
+since no step may read Lunatik.
 
 ### Checks
 
