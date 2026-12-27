@@ -19,6 +19,7 @@ cloned here (luainkernel/luaebpf#218).
 | `.agents/harness.conf` | what the shared scripts of `harness/` read of crater |
 | `.claude/` | Claude Code's wiring of the guards, the checks, the skills, the agents and the rules, with no logic of its own |
 | `.github/` | the CI workflows |
+| `tests/lib.sh` | the KTAP helpers that the test scripts of both projects source; it reads no file of this tree, so each project installs it alone beside its suite |
 
 ## Build, install, test
 
