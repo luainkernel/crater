@@ -6,7 +6,7 @@
 -- under <dir>: each module and class with its summary, each of their functions, and each section
 -- of the guide.
 --
--- Usage: lua doc/style/search.lua doc
+-- Usage: lua doc/style/search.lua <dir>
 
 local dir = assert(arg[1], "usage: search.lua <doc dir>")
 
