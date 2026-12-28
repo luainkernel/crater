@@ -34,33 +34,33 @@ end
 assert(os.execute("mkdir -p '" .. OUT .. "'"))
 
 local function provenance(spec)
-	return ("`%s*` constants from `<%s>`."):format(spec.prefix, spec.header)
+	return string.format("`%s*` constants from `<%s>`.", spec.prefix, spec.header)
 end
 
 local function doclines(spec, top)
 	if spec.struct then
-		return ("`%s` struct layouts."):format(top),
-			("Layout descriptors (per-field offset/size/signedness) generated from "
-				.. "`<%s>`; consume via `require(\"struct\")`."):format(spec.header)
+		return string.format("`%s` struct layouts.", top),
+			string.format("Layout descriptors (per-field offset/size/signedness) generated from "
+				.. "`<%s>`; consume via `require(\"struct\")`.", spec.header)
 	end
 	return provenance(spec),
-		("Mirrors `%s*` defines in `<%s>`."):format(spec.prefix, spec.header)
+		string.format("Mirrors `%s*` defines in `<%s>`.", spec.prefix, spec.header)
 end
 
 local function keyrule(spec, name)
 	if spec.struct then return nil end
 	if spec.strip == false then
-		return ("Keys are the kernel names: `%s<NAME>` is `%s.%s<NAME>`."):format(spec.prefix, name, spec.prefix)
+		return string.format("Keys are the kernel names: `%s<NAME>` is `%s.%s<NAME>`.", spec.prefix, name, spec.prefix)
 	end
-	return ("Keys are the kernel names with the prefix stripped: `%s<NAME>` is `%s.<NAME>`.")
-		:format(spec.prefix, name)
+	return string.format("Keys are the kernel names with the prefix stripped: `%s<NAME>` is `%s.<NAME>`.",
+		spec.prefix, name)
 end
 
 local function describe(spec, top, name)
 	local default, source = doclines(spec, top)
 	local lines = { spec.desc or default, source, keyrule(spec, name) }
 	if spec.optional then
-		table.insert(lines, ("Empty on a kernel without `<%s>`."):format(spec.header))
+		table.insert(lines, string.format("Empty on a kernel without `<%s>`.", spec.header))
 	end
 	return lines
 end
@@ -90,11 +90,11 @@ for _, top in ipairs(order) do
 		end
 	end
 	table.insert(module, "@module linux." .. top)
-	table.insert(module, ("@usage local %s = require(\"linux.%s\")"):format(top, top))
+	table.insert(module, string.format("@usage local %s = require(\"linux.%s\")", top, top))
 
 	f:write(HEADER)
 	write_block(f, module)
-	f:write(("local %s = {}\n"):format(top))
+	f:write(string.format("local %s = {}\n", top))
 
 	for _, s in ipairs(group) do
 		if not seen[s.module] then
@@ -103,10 +103,10 @@ for _, top in ipairs(order) do
 			local lines = describe(s, top, "linux." .. s.module)
 			table.insert(lines, "@table " .. name)
 			write_block(f, lines)
-			f:write(("%s.%s = {}\n"):format(top, name))
+			f:write(string.format("%s.%s = {}\n", top, name))
 		end
 	end
 
-	f:write(("\nreturn %s\n\n"):format(top))
+	f:write(string.format("\nreturn %s\n\n", top))
 end
 

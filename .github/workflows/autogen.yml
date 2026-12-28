@@ -64,7 +64,7 @@ jobs:
         lua5.5 -e 'local udphdr = require("linux.udp").layout.udphdr local dest = udphdr.fields[2] assert(udphdr.size == 8 and dest.name == "dest" and dest.offset == 2 and dest.size == 2 and not dest.signed, "linux.udp does not hold the layout of struct udphdr")'
         # net_shaper.h is marked optional in the second list, so a kernel that lacks it leaves its table empty
         test -f "$KERNEL_SRC/include/uapi/linux/net_shaper.h" && scope=2 || scope=nil
-        lua5.5 -e "local queue = require('linux.shaper').scope.QUEUE assert(queue == $scope, ('linux.shaper holds %s for QUEUE, not $scope'):format(queue))"
+        lua5.5 -e "local queue = require('linux.shaper').scope.QUEUE assert(queue == $scope, string.format('linux.shaper holds %s for QUEUE, not $scope', queue))"
         lua5.5 -e 'local modules = table.concat(require("lunatik.config").modules, " ") assert(modules == "first second", "config.modules holds " .. modules)'
         unnamed=$(grep -Lx -- "-- kernel: $KERNEL_RELEASE" tables/linux/*.lua tables/lunatik/config.lua) || true
         test -z "$unnamed" || { echo "no release $KERNEL_RELEASE in $unnamed"; exit 1; }
@@ -76,7 +76,7 @@ jobs:
         test "$tables" = "bpf.lua btf.lua clock.lua errno.lua eth.lua limits.lua ratelimit.lua socket.lua tc.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'local bpf, socket = require("linux.bpf"), require("linux.socket") assert(bpf.map_type.HASH == 1 and not bpf.map_type.RINGBUF and not socket.sol, "the shared list alone gave a row of the second list")'
-        lua5.5 -e 'local id = require("linux.bpf").func.ktime_get_ns assert(id == 5, ("linux.bpf holds %s for func.ktime_get_ns, not 5"):format(id))'
+        lua5.5 -e 'local id = require("linux.bpf").func.ktime_get_ns assert(id == 5, string.format("linux.bpf holds %s for func.ktime_get_ns, not 5", id))'
         lua5.5 -e 'local clock = require("linux.clock") assert(clock.REALTIME == 0 and clock.MONOTONIC == 1 and clock.BOOTTIME == 7, "linux.clock does not hold the ids of uapi/linux/time.h")'
         lua5.5 -e 'assert(#require("lunatik.config").modules == 0, "config.modules is not empty with no module named")'
     - name: Generate the tables of another kernel over them
@@ -126,10 +126,10 @@ jobs:
         make -C "$KERNEL_SRC" O="$BE" olddefconfig
         make -j$(nproc) -C "$KERNEL_SRC" O="$BE" modules_prepare
         lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" ""
-        lua5.5 -e 'local config = require("lunatik.config") assert(config.cpu_big_endian == true and config.efficient_unaligned_access == false, ("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s"):format(config.cpu_big_endian, config.efficient_unaligned_access))'
-        lua5.5 -e 'local errno = require("linux.errno") assert(errno.ENOSYS == 89, ("the big-endian MIPS tree read as ENOSYS = %s"):format(errno.ENOSYS))'
+        lua5.5 -e 'local config = require("lunatik.config") assert(config.cpu_big_endian == true and config.efficient_unaligned_access == false, string.format("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s", config.cpu_big_endian, config.efficient_unaligned_access))'
+        lua5.5 -e 'local errno = require("linux.errno") assert(errno.ENOSYS == 89, string.format("the big-endian MIPS tree read as ENOSYS = %s", errno.ENOSYS))'
         lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" "" "$GITHUB_WORKSPACE/tests/autogen/specs.lua"
-        lua5.5 -e 'local socket = require("linux.socket") assert(socket.sol.SOCKET == 0xffff and socket.so.REUSEADDR == 4, ("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s"):format(socket.sol.SOCKET, socket.so.REUSEADDR))'
+        lua5.5 -e 'local socket = require("linux.socket") assert(socket.sol.SOCKET == 0xffff and socket.so.REUSEADDR == 4, string.format("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s", socket.sol.SOCKET, socket.so.REUSEADDR))'
     - name: Check that the checkout holds no output
       run: |
         left=$(git -C "$GITHUB_WORKSPACE" status --porcelain --ignored)
