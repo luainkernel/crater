@@ -179,7 +179,7 @@ for number, case in ipairs(cases) do
 		failed = true
 		print("# " .. message:gsub("\n", "\n# "))
 	end
-	print(("%s %d %s"):format(passed and "ok" or "not ok", number, name))
+	print(string.format("%s %d %s", passed and "ok" or "not ok", number, name))
 end
 os.exit(not failed)
 

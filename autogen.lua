@@ -136,9 +136,9 @@ end
 
 -- The `#include` line for a dump, guarded when the header may be absent.
 local function include(dump)
-	local line = ("#include <%s>\n"):format(dump.header)
+	local line = string.format("#include <%s>\n", dump.header)
 	if not dump.optional then return line end
-	return ("#if __has_include(<%s>)\n%s#endif\n"):format(dump.header, line)
+	return string.format("#if __has_include(<%s>)\n%s#endif\n", dump.header, line)
 end
 
 --- Write one `dump_N.c` stub per dump. Each contains only the `#include`;
@@ -146,7 +146,7 @@ end
 -- @tparam {table,...} dumps
 function enumerate.write_stubs(dumps)
 	for _, dump in ipairs(dumps) do
-		util.spit(("%s/%s.c"):format(OUT, dump.name), BANNER .. include(dump))
+		util.spit(string.format("%s/%s.c", OUT, dump.name), BANNER .. include(dump))
 	end
 end
 
@@ -181,7 +181,7 @@ end
 -- @tparam table spec
 -- @treturn {string,...} names matching `spec.prefix`, sorted
 function enumerate.candidates(spec)
-	local text = util.slurp(("%s/%s.pp"):format(OUT, spec.dump.name))
+	local text = util.slurp(string.format("%s/%s.pp", OUT, spec.dump.name))
 	local seen = {}
 
 	local define_pattern = "^#define%s+(" .. spec.prefix .. "[%w_]+)%s+(.+)$"
@@ -228,13 +228,15 @@ local extract = {}
 -- struct's total size, so extract.parse can reconstruct its layout. Returns
 -- the C source for one struct spec.
 local function struct_probes(spec)
-	local out = { ('\tCOMMENT("struct %s %s %s");\n'):format(spec.module, spec.struct, spec.as or spec.struct) }
+	local out = { string.format('\tCOMMENT("struct %s %s %s");\n', spec.module, spec.struct, spec.as or spec.struct) }
 	for _, f in ipairs(spec.fields) do
-		table.insert(out, ('\tDEFINE(%s_%s_off, offsetof(struct %s, %s));\n'):format(spec.struct, f, spec.struct, f))
-		table.insert(out, ('\tDEFINE(%s_%s_sz, sizeof(((struct %s *)0)->%s));\n'):format(spec.struct, f, spec.struct, f))
-		table.insert(out, ('\tDEFINE(%s_%s_sg, ((__typeof__(((struct %s *)0)->%s)) -1) < 0);\n'):format(spec.struct, f, spec.struct, f))
+		table.insert(out, string.format('\tDEFINE(%s_%s_off, offsetof(struct %s, %s));\n', spec.struct, f, spec.struct, f))
+		table.insert(out, string.format('\tDEFINE(%s_%s_sz, sizeof(((struct %s *)0)->%s));\n',
+			spec.struct, f, spec.struct, f))
+		table.insert(out, string.format('\tDEFINE(%s_%s_sg, ((__typeof__(((struct %s *)0)->%s)) -1) < 0);\n',
+			spec.struct, f, spec.struct, f))
 	end
-	table.insert(out, ('\tDEFINE(%s_total, sizeof(struct %s));\n'):format(spec.struct, spec.struct))
+	table.insert(out, string.format('\tDEFINE(%s_total, sizeof(struct %s));\n', spec.struct, spec.struct))
 	return table.concat(out)
 end
 
@@ -255,10 +257,10 @@ function extract.write(dumps, candidates)
 			table.insert(parts, struct_probes(spec))
 		else
 			local strip = spec.strip == false and 0 or #spec.prefix
-			table.insert(parts, ('\tCOMMENT("module %s %s %d");\n'):format(spec.module, spec.prefix, strip))
+			table.insert(parts, string.format('\tCOMMENT("module %s %s %d");\n', spec.module, spec.prefix, strip))
 			for _, name in ipairs(candidates[spec]) do
 				-- an immediate is printed sign-extended from its type's width
-				table.insert(parts, ("\tDEFINE(%s, (long long)(%s));\n"):format(name, name))
+				table.insert(parts, string.format("\tDEFINE(%s, (long long)(%s));\n", name, name))
 			end
 		end
 	end
@@ -278,16 +280,16 @@ local function struct_facts(name, fields, total)
 	table.sort(list, function(a, b) return a.offset < b.offset end)
 	local pos = 0
 	for _, f in ipairs(list) do
-		assert(f.offset >= pos, ("struct %s: field %s at offset %d overlaps the "
-			.. "previous field (ends at %d)"):format(name, f.name, f.offset, pos))
+		assert(f.offset >= pos, string.format("struct %s: field %s at offset %d overlaps the "
+			.. "previous field (ends at %d)", name, f.name, f.offset, pos))
 		pos = f.offset + f.size
 	end
-	assert(total >= pos, ("struct %s: total size %d is below the last field end %d")
-		:format(name, total, pos))
+	assert(total >= pos, string.format("struct %s: total size %d is below the last field end %d",
+		name, total, pos))
 	local out = { "{\n\t\tsize = " .. total .. ",\n\t\tfields = {\n" }
 	for _, f in ipairs(list) do
-		table.insert(out, ('\t\t\t{ name = "%s", offset = %d, size = %d, signed = %s },\n')
-			:format(f.name, f.offset, f.size, tostring(f.signed)))
+		table.insert(out, string.format('\t\t\t{ name = "%s", offset = %d, size = %d, signed = %s },\n',
+			f.name, f.offset, f.size, tostring(f.signed)))
 	end
 	table.insert(out, "\t\t},\n\t}")
 	return table.concat(out)
@@ -402,7 +404,7 @@ end
 -- A u64 with the high bit set reaches the assembly as a negative decimal; hex keeps its bits.
 local function to_lua_number(val)
 	local n = math.tointeger(val)
-	return n and n < 0 and ("0x%016X"):format(n) or val
+	return n and n < 0 and string.format("0x%016X", n) or val
 end
 
 -- Write one sub-table block: init line (unless this is the top itself)
@@ -423,7 +425,7 @@ end
 -- @tparam string top top-level group name (e.g. `"eth"`, `"nf"`)
 -- @tparam {table,...} mods module records produced by `extract.parse`
 function emit.module(top, mods)
-	local out <close> = assert(io.open(("%s/linux/%s.lua"):format(OUT, top), "w"))
+	local out <close> = assert(io.open(string.format("%s/linux/%s.lua", OUT, top), "w"))
 	out:write("-- auto-generated, do not edit\n")
 	out:write("-- kernel: ", KERNEL, "\n\n")
 	out:write("local ", top, " = {}\n")
@@ -455,7 +457,7 @@ function emit.config()
 	out:write("config.efficient_unaligned_access = ", tostring(unaligned), "\n")
 	out:write("config.cpu_big_endian = ", tostring(bigendian), "\n")
 	local names = {}
-	for name in MODULES:gmatch("%S+") do table.insert(names, ('\t"%s"'):format(name)) end
+	for name in MODULES:gmatch("%S+") do table.insert(names, string.format('\t"%s"', name)) end
 	out:write("config.modules = {\n", table.concat(names, ",\n"), "\n}\n\nreturn config\n\n")
 end
 
