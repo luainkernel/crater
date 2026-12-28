@@ -73,9 +73,11 @@ jobs:
       run: |
         env -u PWD lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
         tables=$(cd tables/linux && echo *)
-        test "$tables" = "bpf.lua btf.lua errno.lua eth.lua limits.lua ratelimit.lua socket.lua tc.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
+        test "$tables" = "bpf.lua btf.lua clock.lua errno.lua eth.lua limits.lua ratelimit.lua socket.lua tc.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'local bpf, socket = require("linux.bpf"), require("linux.socket") assert(bpf.map_type.HASH == 1 and not bpf.map_type.RINGBUF and not socket.sol, "the shared list alone gave a row of the second list")'
+        lua5.5 -e 'local id = require("linux.bpf").func.ktime_get_ns assert(id == 5, ("linux.bpf holds %s for func.ktime_get_ns, not 5"):format(id))'
+        lua5.5 -e 'local clock = require("linux.clock") assert(clock.REALTIME == 0 and clock.MONOTONIC == 1 and clock.BOOTTIME == 7, "linux.clock does not hold the ids of uapi/linux/time.h")'
         lua5.5 -e 'assert(#require("lunatik.config").modules == 0, "config.modules is not empty with no module named")'
     - name: Generate the tables of another kernel over them
       # a header changed and no newer than the output, as that of another release of the series is
