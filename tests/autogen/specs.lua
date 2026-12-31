@@ -11,6 +11,8 @@ return {
 	{ header = "uapi/linux/tcp.h", prefix = "TCP_", module = "socket.tcp",
 		desc = "A table added to a file of the shared list.",
 		include = { "NODELAY" } },
+	{ header = "net/tls_prot.h", prefix = "TLS_ALERT_LEVEL_", module = "tls.record.alert.level",
+		desc = "A table two levels under one of the shared list." },
 	{ header = "uapi/linux/udp.h", module = "udp.layout", struct = "udphdr",
 		desc = "A struct.",
 		fields = { "source", "dest", "len", "check" } },

@@ -70,6 +70,7 @@ jobs:
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'local map_type = require("linux.bpf").map_type assert(map_type.HASH == 1 and map_type.RINGBUF == 27, "linux.bpf does not hold the rows of both lists")'
         lua5.5 -e 'local socket = require("linux.socket") assert(socket.ipproto.TCP == 6 and socket.tcp.NODELAY == 1, "linux.socket does not hold the rows of both lists")'
+        lua5.5 -e 'local record = require("linux.tls").record assert(record.ALERT == 21 and record.alert.level.FATAL == 2, "linux.tls does not hold a table two levels under another")'
         lua5.5 -e 'local udphdr = require("linux.udp").layout.udphdr local dest = udphdr.fields[2] assert(udphdr.size == 8 and dest.name == "dest" and dest.offset == 2 and dest.size == 2 and not dest.signed, "linux.udp does not hold the layout of struct udphdr")'
         # net_shaper.h is marked optional in the second list, so a kernel that lacks it leaves its table empty
         test -f "$KERNEL_SRC/include/uapi/linux/net_shaper.h" && scope=2 || scope=nil
