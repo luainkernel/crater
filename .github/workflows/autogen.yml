@@ -69,7 +69,7 @@ jobs:
         env -u PWD lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" "first second" "$GITHUB_WORKSPACE/tests/autogen/specs.lua"
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'local map_type = require("linux.bpf").map_type assert(map_type.HASH == 1 and map_type.RINGBUF == 27, "linux.bpf does not hold the rows of both lists")'
-        lua5.5 -e 'local socket = require("linux.socket") assert(socket.ipproto.TCP == 6 and socket.sol.SOCKET and socket.so.REUSEADDR, "linux.socket does not hold the rows of both lists")'
+        lua5.5 -e 'local socket = require("linux.socket") assert(socket.ipproto.TCP == 6 and socket.tcp.NODELAY == 1, "linux.socket does not hold the rows of both lists")'
         lua5.5 -e 'local udphdr = require("linux.udp").layout.udphdr local dest = udphdr.fields[2] assert(udphdr.size == 8 and dest.name == "dest" and dest.offset == 2 and dest.size == 2 and not dest.signed, "linux.udp does not hold the layout of struct udphdr")'
         # net_shaper.h is marked optional in the second list, so a kernel that lacks it leaves its table empty
         test -f "$KERNEL_SRC/include/uapi/linux/net_shaper.h" && scope=2 || scope=nil
@@ -82,9 +82,9 @@ jobs:
       run: |
         env -u PWD lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
         tables=$(cd tables/linux && echo *)
-        test "$tables" = "bpf.lua btf.lua clock.lua errno.lua eth.lua limits.lua ratelimit.lua socket.lua tc.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
+        test "$tables" = "arphrd.lua bpf.lua btf.lua clock.lua crypto.lua dropreason.lua errno.lua eth.lua fsnotify.lua genl.lua iff.lua kbd.lua limits.lua netdev.lua netlink.lua nf.lua nl80211.lua notify.lua packet.lua ratelimit.lua rtnetlink.lua scx.lua signal.lua socket.lua stat.lua syscall.lua task.lua tc.lua tls.lua vt.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
         export LUA_PATH="$PWD/tables/?.lua"
-        lua5.5 -e 'local bpf, socket = require("linux.bpf"), require("linux.socket") assert(bpf.map_type.HASH == 1 and not bpf.map_type.RINGBUF and not socket.sol, "the shared list alone gave a row of the second list")'
+        lua5.5 -e 'local bpf, socket = require("linux.bpf"), require("linux.socket") assert(bpf.map_type.HASH == 1 and not bpf.map_type.RINGBUF and not socket.tcp, "the shared list alone gave a row of the second list")'
         lua5.5 -e 'local id = require("linux.bpf").func.ktime_get_ns assert(id == 5, string.format("linux.bpf holds %s for func.ktime_get_ns, not 5", id))'
         lua5.5 -e 'local clock = require("linux.clock") assert(clock.REALTIME == 0 and clock.MONOTONIC == 1 and clock.BOOTTIME == 7, "linux.clock does not hold the ids of uapi/linux/time.h")'
         lua5.5 -e 'assert(#require("lunatik.config").modules == 0, "config.modules is not empty with no module named")'
@@ -111,12 +111,12 @@ jobs:
         lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua" both/linux "$GITHUB_WORKSPACE/tests/autogen/specs.lua" none.lua
         test -f both/linux/none.lua || { echo "ldoc.lua read one list of the two named"; exit 1; }
         lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua" shared/linux
-        for name in ipproto sol so; do
+        for name in ipproto tcp; do
           grep -qx -- "-- @table $name" both/linux/socket.lua || { echo "the page of linux.socket from both lists has no $name"; exit 1; }
         done
         pages=$(cd shared/linux && echo *)
         test "$pages" = "$(cd tables/linux && echo *)" || { echo "the shared list alone gave the pages $pages"; exit 1; }
-        if grep -x -- '-- @table so.*' shared/linux/socket.lua; then echo "the shared list alone gave a page of the second list"; exit 1; fi
+        if grep -x -- '-- @table tcp' shared/linux/socket.lua; then echo "the shared list alone gave a page of the second list"; exit 1; fi
         if lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua"; then echo "ldoc.lua ran with no output directory named"; exit 1; fi
     - name: Stop at a header the kernel lacks
       # which no row marks optional, so an empty table would pass for the kernel's
@@ -137,7 +137,6 @@ jobs:
         lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" ""
         lua5.5 -e 'local config = require("lunatik.config") assert(config.cpu_big_endian == true and config.efficient_unaligned_access == false, string.format("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s", config.cpu_big_endian, config.efficient_unaligned_access))'
         lua5.5 -e 'local errno = require("linux.errno") assert(errno.ENOSYS == 89, string.format("the big-endian MIPS tree read as ENOSYS = %s", errno.ENOSYS))'
-        lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" "" "$GITHUB_WORKSPACE/tests/autogen/specs.lua"
         lua5.5 -e 'local socket = require("linux.socket") assert(socket.sol.SOCKET == 0xffff and socket.so.REUSEADDR == 4, string.format("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s", socket.sol.SOCKET, socket.so.REUSEADDR))'
     - name: Check that the checkout holds no output
       run: |
