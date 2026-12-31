@@ -82,7 +82,7 @@
 # local page = module and module.kind .. '/' .. module.name .. '.html' or 'index.html'
 # local site = up .. (VERSION == VERSIONS[1] and '' or '../')
 # local function href(version) return site .. (version == VERSIONS[1] and '' or version .. '/') .. page end
-# -- the home page: the README's first paragraph leads the hero, and an example shows what a script looks like
+# -- the home page: the README's first paragraph leads the hero
 # local SHOWCASE = ldoc.vars.showcase
 # local home, intro, floor, showcase, nmodules = nil, nil, nil, nil, 0
 # if not module then
