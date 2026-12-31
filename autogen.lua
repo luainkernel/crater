@@ -302,6 +302,8 @@ local function get_module(modules, order, name)
 	end
 	local rec = { name = name, entries = {} }
 	table.insert(modules[top], rec)
+	local parent = name:match("^(.+%..+)%.")
+	if parent then get_module(modules, order, parent) end -- a spec need not name the table its own is in
 	return rec
 end
 
@@ -377,21 +379,6 @@ end
 
 local emit = {}
 
--- A path that a spec names is skipped: its own `write_submodule` inits it.
-local function intermediate_paths(mods)
-	local spec_names, needs = {}, {}
-	for _, mod in ipairs(mods) do
-		spec_names[mod.name] = true
-		local parts = {}
-		for p in mod.name:gmatch("[^.]+") do table.insert(parts, p) end
-		for i = 2, #parts - 1 do
-			needs[table.concat(parts, ".", 1, i)] = true
-		end
-	end
-	for name in pairs(spec_names) do needs[name] = nil end
-	return util.sorted(needs)
-end
-
 -- A u64 with the high bit set reaches the assembly as a negative decimal; hex keeps its bits.
 local function to_lua_number(val)
 	local n = math.tointeger(val)
@@ -419,10 +406,6 @@ function emit.module(top, mods)
 	out:write("-- auto-generated, do not edit\n")
 	out:write("-- kernel: ", KERNEL, "\n\n")
 	out:write("local ", top, " = {}\n")
-
-	for _, path in ipairs(intermediate_paths(mods)) do
-		out:write(path, " = {}\n")
-	end
 
 	table.sort(mods, function(a, b) return a.name < b.name end)
 	for _, mod in ipairs(mods) do
