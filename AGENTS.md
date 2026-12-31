@@ -13,7 +13,7 @@ cloned here (luainkernel/luaebpf#218).
 
 | Path | What lives there |
 |------|------------------|
-| `lib/` | the Lua modules both projects require, in the kernel and on the host: `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout |
+| `lib/` | the Lua modules both projects require: in the kernel and on the host, `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout; on the host alone, `crater.shell`, the quoting of a word for the shell |
 | `tests/` | the tests, which run on the host: `lib/contract.lua` holds each module of `lib/` to its contract; `ktap.sh` holds helpers of `lib.sh` to what they print; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
@@ -30,9 +30,10 @@ cloned here (luainkernel/luaebpf#218).
 
 crater installs nothing: each project that mounts it installs what it uses, under its own name.
 
-The modules of `lib/` are found on the Lua path, as `require("class")`. They are written for the kernel's Lua,
-which has no float, and require no module of either project. The tests of `lib/` and of `tests/lib.sh` need no
-kernel module:
+The modules of `lib/` are found on the Lua path, as `require("class")` or `require("crater.shell")`, and require no module of
+either project. A new one goes in `lib/crater/`: the name says in a script where the module comes from, and no other
+package of the host takes it. `class` and `struct` are written for the kernel's Lua, which has no float;
+`crater.shell` runs on the host's Lua 5.5 alone, and no project installs it for the kernel. The tests of `lib/` and of `tests/lib.sh` need no kernel module:
 
     lua5.5 tests/lib/contract.lua
     bash tests/ktap.sh

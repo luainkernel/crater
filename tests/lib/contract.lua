@@ -1,8 +1,8 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- Holds class and struct to their contract on the host's Lua, with no kernel module. The views here are made
+-- Holds the modules of lib/ to their contract on the host's Lua, with no kernel module. The views here are made
 -- over an empty table, so no case reads a field's value through one. Prints KTAP and exits 1 when a case fails.
 -- Usage: lua5.5 tests/lib/contract.lua
 
@@ -10,6 +10,7 @@
 package.path = arg[0]:gsub("[^/]*$", "../../lib/?.lua")
 
 local class  = require("class")
+local shell  = require("crater.shell")
 local struct = require("struct")
 
 -- a gap after flags, a signed field and a tail after sequence
@@ -151,6 +152,14 @@ local function protects()
 	assert(not passed and message:find("struct: a view is read-only", 1, true), "an assignment to a view does not raise")
 end
 
+local function quotes()
+	local word = "it's a 'word'\nwith $HOME, `id`, \"quotes\", \\ and ;"
+	local pipe = io.popen("printf %s " .. shell.quote(word))
+	local output = pipe:read("a")
+	pipe:close()
+	assert(output == word, string.format("the shell read %q for %q", output, word))
+end
+
 local cases = {
 	{"class: class(t) returns t, and class{} and class() give a table with new", constructs},
 	{"class: an object finds the methods of its class", finds},
@@ -166,6 +175,7 @@ local cases = {
 	{"struct: a view raises on a name the layout lacks", lacks},
 	{"struct: overlapping fields raise", overlaps},
 	{"struct: an assignment to a view raises", protects},
+	{"shell: a quoted word that holds a quote reaches a command as it is", quotes},
 }
 
 local failed = false
