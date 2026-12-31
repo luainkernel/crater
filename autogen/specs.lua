@@ -4,16 +4,17 @@
 --
 -- Input for autogen.lua. A spec is one of two kinds. A constant spec carries
 -- a `prefix` and produces a table of integer constants (keyed by the constant
--- name with `prefix` stripped, unless `strip` is false). A struct spec carries `struct` and `fields`
--- and produces a layout descriptor (per-field offset/size/signedness + total
--- size); the `struct` module turns that into a `string.pack` codec. Each entry
--- feeds one <OUT>/linux/<module>.lua.
+-- name with `prefix` stripped, unless `strip` is false). A struct spec carries
+-- `struct` and `fields` and produces a layout descriptor (per-field
+-- offset/size/signedness + total size). Each spec feeds one file,
+-- linux/<first segment of `module`>.lua in the output directory given to
+-- autogen.lua.
 --
--- The rows here are those every project gets; a project names lists of its own,
+-- The specs here are those every project gets; a project names lists of its own,
 -- of the same form, on the command line of autogen.lua and autogen/ldoc.lua.
 --
--- @field header path relative to $(KBUILD)/include
--- @field module name of the resulting Lua module
+-- @field header the header, as `#include <>` names it
+-- @field module name of the resulting table, dotted for a nested one
 -- @field desc   short LDoc description used by autogen/ldoc.lua
 -- @field prefix constant prefix (constant specs)
 -- @field strip  false keeps `prefix` in the keys (constant specs)
@@ -23,8 +24,8 @@
 -- @field struct kernel struct name (struct specs)
 -- @field as     Lua key for the layout (struct specs); defaults to `struct`
 -- @field fields the struct's scalar fields (struct specs); order is free
---   (sorted by offset), but list them all, as gaps become padding and
---   non-scalar fields fail the build
+--   (sorted by offset), but list them all, as one left out is a gap in the
+--   layout that nothing reports, and non-scalar fields fail the build
 
 return {
 	{ header = "uapi/linux/if_ether.h", prefix = "ETH_P_", module = "eth.proto",
