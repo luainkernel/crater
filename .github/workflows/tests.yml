@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -31,7 +31,7 @@ jobs:
     - name: Install dependencies
       # apt-get update exits 0 on an index it could not fetch, so each try fetches the indexes again
       run: bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq lua5.5'
-    - name: Test class and struct
+    - name: Test the modules of lib/
       run: lua5.5 tests/lib/contract.lua
     - name: Test the KTAP helpers
       run: bash tests/ktap.sh
