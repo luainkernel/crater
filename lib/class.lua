@@ -16,7 +16,7 @@
 -- local Point = class{}
 -- function Point:sum() return self.x + self.y end
 --
--- local point <close> = Point:new{x = 1, y = 2}   -- point:sum() == 3
+-- local point = Point:new{x = 1, y = 2}   -- point:sum() == 3
 
 local function new(self, o)
 	o = o or {}
