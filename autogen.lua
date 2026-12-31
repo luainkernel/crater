@@ -4,10 +4,9 @@
 --
 
 ---
--- autogen.lua — generate Lua bindings for kernel constants.
+-- autogen.lua — generate Lua bindings for kernel constants and struct layouts.
 --
--- Two kbuild passes drive the pipeline; both rely on a single cpp-based
--- enumeration step:
+-- Two kbuild passes drive the pipeline:
 --
 --     specs
 --       │
@@ -15,16 +14,16 @@
 --     <OUT>/dump_N.c               (one per unique header)
 --       │  kbuild: cpp -E -dD
 --       ▼
---     <OUT>/dump_N.pp              (directives preserved, enums expanded)
+--     <OUT>/dump_N.pp              (#define lines kept, macros expanded)
 --       │  scan for prefix in #define lines + enum bodies
 --       ▼
---     <OUT>/extract.c              (#include + DEFINE(name, (long long)(name)) per candidate)
+--     <OUT>/extract.c              (#include + DEFINEs of each candidate's value and each struct's layout)
 --       │  kbuild: cc -S
 --       ▼
 --     <OUT>/extract.s              (`.ascii "->sym val"` per DEFINE, asm-offsets pattern)
 --       │
 --       ▼
---     <OUT>/linux/<module>.lua  +  <OUT>/lunatik/config.lua
+--     <OUT>/linux/bpf.lua (bpf.func, bpf.map_type, ...)  +  <OUT>/lunatik/config.lua
 --
 -- Each phase lives in its own table: `enumerate` produces candidate names,
 -- `extract` resolves them to integer values, `emit` writes the Lua output.
@@ -160,7 +159,6 @@ local function is_integer_expr(value)
 	return not value:gsub("0[xX][%x]+[uUlL]*", ""):match("[a-z]")
 end
 
--- Is the #define value the name of an integer #define in the dump, as asm-generic's __NR_mmap is?
 local function is_integer_alias(text, value)
 	local target = value:match("^[%a_][%w_]*$") and text:match("\n#define[ \t]+" .. value .. "[ \t]+([^\n]+)")
 	return target ~= nil and is_integer_expr(target)
@@ -170,9 +168,7 @@ end
 -- Two sources: #define lines with integer values, and identifiers appearing
 -- inside `enum { ... }` bodies (enum values are always integer constants).
 -- `spec.exclude`, if set, drops names starting with the given longer
--- prefix (string) or any of the given prefixes (table). Useful when a
--- shorter prefix shadows a nested spec (e.g. `NF_BR_` also matches
--- `NF_BR_PRI_*`) or to drop non-syscall aliases like `__NR_syscalls`.
+-- prefix (string) or any of the given prefixes (table).
 -- `spec.include`, if set, keeps only names whose suffix (after the
 -- prefix) matches one of the listed items -- useful when a spec should
 -- emit only a curated subset of a broad prefix. A #define it lists is
@@ -271,7 +267,6 @@ end
 -- Emit a struct's layout as a Lua table literal: `{ size = N, fields = {
 -- {name, offset, size, signed}, ... } }`, fields in offset order. Validates
 -- that fields neither overlap nor exceed the total size (catches a union).
--- The format-string derivation lives in the `struct` module, not here.
 local function struct_facts(name, fields, total)
 	local list = {}
 	for fname, f in pairs(fields) do
@@ -295,8 +290,7 @@ local function struct_facts(name, fields, total)
 	return table.concat(out)
 end
 
--- Find-or-create the record for a dotted module name. Struct specs sharing a
--- module (e.g. `netlink.layout`) accumulate into one record.
+-- Every spec that names a module adds to its one record.
 local function get_module(modules, order, name)
 	local top = name:match("^[^.]+")
 	if not modules[top] then
@@ -383,10 +377,7 @@ end
 
 local emit = {}
 
--- Collect intermediate sub-paths needed to host nested sub-tables
--- (e.g. `nf.br` so `nf.br.pri` can be assigned to). Paths that are
--- themselves specs are skipped -- their own `write_submodule` will
--- init them.
+-- A path that a spec names is skipped: its own `write_submodule` inits it.
 local function intermediate_paths(mods)
 	local spec_names, needs = {}, {}
 	for _, mod in ipairs(mods) do
@@ -419,10 +410,9 @@ local function write_submodule(out, mod, top)
 end
 
 --- Write one Lua file per top-level group. Specs whose `module` name shares
--- a first segment (e.g. `nf.inet`, `nf.ip.pri`) merge into a single file
--- (`linux/nf.lua`) with nested sub-tables, giving callers a single
--- `require("linux.nf")` handle.
--- @tparam string top top-level group name (e.g. `"eth"`, `"nf"`)
+-- a first segment merge into a single file (`linux/<top>.lua`) with nested
+-- sub-tables, giving callers a single `require("linux.<top>")` handle.
+-- @tparam string top top-level group name
 -- @tparam {table,...} mods module records produced by `extract.parse`
 function emit.module(top, mods)
 	local out <close> = assert(io.open(string.format("%s/linux/%s.lua", OUT, top), "w"))
