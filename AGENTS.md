@@ -14,7 +14,7 @@ cloned here (luainkernel/luaebpf#218).
 | Path | What lives there |
 |------|------------------|
 | `lib/` | the Lua modules both projects require, in the kernel and on the host: `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout |
-| `tests/` | the tests, which run on the host's Lua: `lib/contract.lua` holds each module of `lib/` to its contract; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
+| `tests/` | the tests, which run on the host: `lib/contract.lua` holds each module of `lib/` to its contract; `ktap.sh` holds helpers of `lib.sh` to what they print; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `doc/style/` | the style of both projects' sites: LDoc's template and stylesheet, the scripts and the fonts of a page, and the page GitHub Pages answers a missing path with; its `README.md` says what a project gives it and how a site is built |
@@ -31,11 +31,13 @@ cloned here (luainkernel/luaebpf#218).
 crater installs nothing: each project that mounts it installs what it uses, under its own name.
 
 The modules of `lib/` are found on the Lua path, as `require("class")`. They are written for the kernel's Lua,
-which has no float, and require no module of either project. The test needs no kernel module:
+which has no float, and require no module of either project. The tests of `lib/` and of `tests/lib.sh` need no
+kernel module:
 
     lua5.5 tests/lib/contract.lua
+    bash tests/ktap.sh
 
-`.github/workflows/tests.yml` runs it.
+`.github/workflows/tests.yml` runs both.
 
 A project that mounts crater generates its tables, and the LDoc pages of them, from its own build:
 

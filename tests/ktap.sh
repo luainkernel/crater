@@ -1,0 +1,175 @@
+#!/bin/bash
+#
+# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-License-Identifier: MIT OR GPL-2.0-only
+#
+# Holds helpers of lib.sh to what they print and the status a script ends with. Each case is a script
+# that sources lib.sh in a shell of its own and is held to its whole standard output and status. This
+# script does not source it, so no helper under test counts or prints a verdict. Needs no kernel module:
+# dmesg, the CLI, the kernel's configuration and the core's srcversion are stubbed.
+# Prints KTAP and exits 1 if a case fails.
+# Usage: bash tests/ktap.sh
+
+lib=$(cd "$(dirname "$0")" && pwd)/lib.sh
+count=0
+failed=0
+unset CLI CONFIG SRCVERSION SCRIPT TRIES
+
+stubs='
+dmesg() { echo "dmesg $*"; }
+lunatik() { echo "lunatik $*"; }
+zcat() { echo "$CONFIG"; }
+cat() { [ "$1" = /sys/module/lunatik/srcversion ] && [ -n "$SRCVERSION" ] && echo "$SRCVERSION"; }
+. "$0"'
+
+# <case> <status> <script> <output>
+holds() {
+	local output status
+	output=$(bash -c "$stubs
+$3" "$lib")
+	status=$?
+	count=$((count+1))
+	if [ "$status" = "$2" ] && [ "$output" = "$4" ]; then
+		echo "ok $count $1"
+	else
+		failed=1
+		printf 'status %s, output:\n%s\n' "$status" "$output" | sed 's/^/# /'
+		echo "not ok $count $1"
+	fi
+}
+
+echo "KTAP version 1"
+echo "1..$(grep -c '^holds ' "$0")"
+
+holds "a script whose case passes ends with status 0" 0 '
+SRCVERSION=0123ABCD
+ktap_header; ktap_plan 1; ktap_pass "a case"; ktap_totals' \
+'KTAP version 1
+# core: 0123ABCD
+1..1
+ok 1 a case
+# Totals: pass:1 fail:0 skip:0'
+
+holds "a script with a failed case ends with status 1" 1 '
+ktap_header; ktap_plan 2; ktap_fail "first"; ktap_pass "second"; ktap_totals' \
+'KTAP version 1
+# core: not loaded
+1..2
+not ok 1 first
+ok 2 second
+# Totals: pass:1 fail:1 skip:0'
+
+holds "a script whose case skips ends with status 0" 0 '
+ktap_plan 1; ktap_skip "a case"; ktap_totals' \
+'1..1
+ok 1 a case # SKIP
+# Totals: pass:0 fail:0 skip:1'
+
+holds "comment marks each line, its spaces and backslashes kept" 0 '
+comment "one
+  two \n  "' \
+'# one
+#   two \n  '
+
+holds "skip_script before a plan plans one case and skips it" 0 '
+skip_script "no device"; echo "went on"' \
+'KTAP version 1
+# core: not loaded
+1..1
+ok 1 no device # SKIP
+# Totals: pass:0 fail:0 skip:1'
+
+holds "skip_script after a plan skips the cases not yet reported" 0 '
+ktap_plan 3; ktap_pass "first"; skip_script "no device"; echo "went on"' \
+'1..3
+ok 1 first
+ok 2 no device # SKIP
+ok 3 no device # SKIP
+# Totals: pass:1 fail:0 skip:2'
+
+holds "fail reports, stops the script, calls cleanup and exits 1" 1 '
+exec 2>&1
+SCRIPT=tests/script
+cleanup() { echo "cleanup"; }
+ktap_plan 1; fail "the stimulus"; echo "went on"' \
+'1..1
+not ok 1 the stimulus
+# FAIL: the stimulus
+lunatik stop tests/script
+cleanup
+# Totals: pass:0 fail:1 skip:0'
+
+holds "fail stops no script where SCRIPT names none" 1 '
+exec 2>&1
+fail "the stimulus"' \
+'not ok 1 the stimulus
+# FAIL: the stimulus
+# Totals: pass:0 fail:1 skip:0'
+
+holds "run_script goes on where the run prints nothing" 0 '
+lunatik() { :; }
+run_script tests/script; echo "status $?"' \
+'status 0'
+
+holds "run_script fails a script whose run prints an error, and ends it" 1 '
+lunatik() { echo "lunatik $*" >&2; }
+ktap_plan 1; run_script tests/script; echo "went on"' \
+'1..1
+not ok 1 Lua error in script
+# lunatik run tests/script
+# Totals: pass:0 fail:1 skip:0'
+
+holds "served_case passes a command that succeeds" 0 '
+served_case "a digest" echo "computed"; ktap_totals' \
+'ok 1 a digest
+# Totals: pass:1 fail:0 skip:0'
+
+holds "served_case skips an algorithm the kernel does not serve" 0 '
+unserved() { echo "digest: the kernel serves no sha512 here"; return 1; }
+served_case "a digest" unserved; ktap_totals' \
+'ok 1 a digest: the kernel serves no sha512 # SKIP
+# Totals: pass:0 fail:0 skip:1'
+
+holds "served_case fails any other failure and prints its output" 1 '
+broken() { echo "digest mismatch"; return 1; }
+served_case "a digest" broken; served_case "a quiet one" false; ktap_totals' \
+'digest mismatch
+not ok 1 a digest
+not ok 2 a quiet one
+# Totals: pass:0 fail:2 skip:0'
+
+holds "awaited gives up after \$TRIES tries, 50 by default" 0 '
+sleep() { :; }
+reaches() { tries=$((tries+1)); [ $tries -ge $1 ]; }
+tries=0; awaited reaches 2; echo "status $? after $tries"
+tries=0; TRIES=3 awaited reaches 99; echo "status $? after $tries"
+tries=0; awaited reaches 99; echo "status $? after $tries"' \
+'status 0 after 2
+status 1 after 3
+status 1 after 50'
+
+holds "lacks finds an option set neither y nor m" 0 '
+CONFIG="CONFIG_BUILTIN=y
+CONFIG_MODULE=m
+# CONFIG_UNSET is not set"
+for option in CONFIG_BUILTIN CONFIG_MODULE CONFIG_UNSET CONFIG_ABSENT; do lacks $option; echo "$option $?"; done
+zcat() { return 1; }; cat() { [ "$1" = "/boot/config-$(uname -r)" ] && echo CONFIG_BUILTIN=y; }
+lacks CONFIG_ABSENT; echo "from /boot $?"
+cat() { return 1; }; lacks CONFIG_ABSENT; echo "no configuration $?"' \
+'CONFIG_BUILTIN 1
+CONFIG_MODULE 1
+CONFIG_UNSET 0
+CONFIG_ABSENT 0
+from /boot 0
+no configuration 1'
+
+holds "lacking prints the first option the kernel lacks" 0 '
+CONFIG="CONFIG_BUILTIN=y"
+lacking CONFIG_BUILTIN CONFIG_FIRST CONFIG_SECOND; echo "status $?"
+lacking CONFIG_BUILTIN; echo "status $?"' \
+'CONFIG_FIRST
+status 0
+status 1'
+
+exit $failed
+

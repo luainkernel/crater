@@ -20,7 +20,7 @@ on:
     - CLAUDE.md
 jobs:
   tests:
-    name: Modules on the host's Lua
+    name: Modules and KTAP helpers on the host
     runs-on: ubuntu-latest
     steps:
     - name: Checkout
@@ -33,4 +33,6 @@ jobs:
       run: bash harness/tools/retry.sh 5 90 sudo sh -c 'apt-get update -qq && apt-get install -yq lua5.5'
     - name: Test class and struct
       run: lua5.5 tests/lib/contract.lua
+    - name: Test the KTAP helpers
+      run: bash tests/ktap.sh
 
