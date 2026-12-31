@@ -4,8 +4,8 @@
 --
 
 ---
--- Minimal class helper for the OOP-style modules (e.g. `socket.inet`,
--- `socket.unix`). Calling the module on a table makes it an instantiable class:
+-- Minimal class helper for OOP-style modules.
+-- Calling the module on a table makes it an instantiable class:
 -- it gains a `:new` constructor that wires `__index`/`__close` and sets the
 -- class as the metatable of new objects, serving both to build instances and to
 -- derive specializations (subclasses that inherit the methods).
