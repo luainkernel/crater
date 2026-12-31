@@ -69,8 +69,7 @@ through `.agents/harness.conf`.
 
 ## Deciding what to change
 
-A row of constants moves to `autogen/specs.lua` when luaebpf's compiler or one of its program files first needs it,
-and stays in the list of the project that reads it until then.
+A constant either project needs is added to `autogen/specs.lua`.
 
 A need of crater is read in the two projects that mount it, and a change to what they call is weighed in
 both.
