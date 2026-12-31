@@ -160,8 +160,10 @@ local function is_integer_expr(value)
 end
 
 local function is_integer_alias(text, value)
-	local target = value:match("^[%a_][%w_]*$") and text:match("\n#define[ \t]+" .. value .. "[ \t]+([^\n]+)")
-	return target ~= nil and is_integer_expr(target)
+	local expanded = value:gsub("[%a_][%w_]*", function(name)
+		return text:match("\n#define[ \t]+" .. name .. "[ \t]+([^\n]+)")
+	end)
+	return is_integer_expr(expanded)
 end
 
 --- Extract candidate names from a spec's preprocessed dump file.
