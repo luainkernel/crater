@@ -70,6 +70,9 @@ dmesg_reaches() { [ "$(dmesg_since | grep -cF "$1")" -ge "$2" ]; }
 listens() { [ -n "$(ss -Hln "$1" "sport = :$2" 2>/dev/null)" ]; }
 gone() { ! ip link show "$1" > /dev/null 2>&1; }
 wlan_listed() { ip -br link show 2>/dev/null | grep -q wlan; }
+# asleep <pid> <function>: the task sleeps in the kernel under <function>; wchan is 0 for a task
+# preempted there, and read before the stack it may name an earlier sleep
+asleep() { grep -qsF " $2+" "/proc/$1/stack" && [ "$(cat "/proc/$1/wchan")" != 0 ]; }
 
 # a netdevsim device of one port, for a case on an offload veth has not: nsim_add <id> creates it,
 # loading the module where it is not, nsim_port <id> names its port and nsim_del <id> undoes both
@@ -111,7 +114,8 @@ kmalloc_max() { echo $(( $(getconf PAGESIZE) << ($(awk 'NR == 1 {print NF - 4}' 
 # r a probe on its return, in a tracing instance named for the group, and fails where tracing or the
 # symbol is unavailable;
 # kprobe_hits <group>/<event> reads its count from kprobe_profile, misses included, which is how
-# the kernel counts a run inside another kprobe's handler; kprobe_remove <group>/<event>
+# the kernel counts a run inside another kprobe's handler; kprobe_order <group> prints the group's
+# events on one line, in the order they ran; kprobe_remove <group>/<event>
 # takes it down, and the instance with it once no event of the group is enabled there
 TRACING="/sys/kernel/tracing"
 kprobe_place() {
@@ -120,6 +124,7 @@ kprobe_place() {
 		mkdir -p "$instance" 2>/dev/null && echo 1 > "$instance/events/$1/enable" 2>/dev/null
 }
 kprobe_hits() { awk -v event="${1#*/}" '$1 == event { print $2 + $3 }' "$TRACING/kprobe_profile"; }
+kprobe_order() { grep -oE '[[:alnum:]_]+: \(' "$TRACING/instances/$1/trace" | tr -d ': (' | paste -sd' '; }
 kprobe_remove() {
 	local instance="$TRACING/instances/${1%%/*}"
 	[ -d "$instance" ] && echo 0 > "$instance/events/$1/enable" 2>/dev/null && rmdir "$instance" 2>/dev/null

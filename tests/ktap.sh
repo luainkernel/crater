@@ -6,7 +6,8 @@
 # Holds helpers of lib.sh to what they print and the status a script ends with. Each case is a script
 # that sources lib.sh in a shell of its own and is held to its whole standard output and status. This
 # script does not source it, so no helper under test counts or prints a verdict. Needs no kernel module:
-# dmesg, the CLI, the kernel's configuration and the core's srcversion are stubbed.
+# dmesg, the CLI, the kernel's configuration and the core's srcversion are stubbed, and a case reads a
+# task's /proc files and a tracing instance's trace from a directory of its own.
 # Prints KTAP and exits 1 if a case fails.
 # Usage: bash tests/ktap.sh
 
@@ -170,6 +171,35 @@ lacking CONFIG_BUILTIN; echo "status $?"' \
 'CONFIG_FIRST
 status 0
 status 1'
+
+# pid 2 is preempted under schedule, pid 3 sleeps under functions whose names contain it, and there is no pid 4
+holds "asleep holds only for a task that sleeps under the function" 0 '
+exec 2>&1
+dir=$(mktemp -d)
+grep() { command grep "$1" "$2" "$dir$3"; }
+cat() { command cat "$dir$1"; }
+task() { mkdir -p "$dir/proc/$1" && printf "[<0>] %s+0x8c/0x120\n" $2 > "$dir/proc/$1/stack" && echo $3 > "$dir/proc/$1/wchan"; }
+task 1 schedule schedule
+task 2 schedule 0
+task 3 "io_schedule schedule_timeout" io_schedule
+for pid in 1 2 3 4; do asleep $pid schedule; echo "$pid $?"; done
+rm -r "$dir"' \
+'1 0
+2 1
+3 1
+4 2'
+
+holds "kprobe_order prints the events of a group on one line, in the order they ran" 0 '
+TRACING=$(mktemp -d)
+mkdir -p "$TRACING/instances/group"
+printf "%s\n" "# entries-in-buffer/entries-written: 3/3   #P:4" \
+	"  cat-71 [000] d..2. 10.000001: opened: (device_open+0x0/0x90 [device])" \
+	"  cat-71 [001] d..2. 10.000002: closed: (vfs_read+0x8c/0x90 <- device_read)" \
+	"  cat-72 [000] d..2. 10.000003: opened: (device_open+0x0/0x90 [device])" > "$TRACING/instances/group/trace"
+kprobe_order group; echo "status $?"
+rm -r "$TRACING"' \
+'opened closed opened
+status 0'
 
 exit $failed
 
