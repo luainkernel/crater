@@ -67,6 +67,18 @@ The test of the sites' style needs LDoc and `lua5.5`, and `.github/workflows/doc
 crater has no checks of its own: the shared ones run from `harness/tools/checks/`, reading this tree
 through `.agents/harness.conf`.
 
+## Releases
+
+Lunatik and luaebpf each mount `crater` at the commit of a release. A release is a tag
+of `master`, `v<major>.<minor>.<patch>` under semantic versions, from `v0.1.0`; no file of the tree declares it. Before
+`v1.0.0` a release that breaks what a project calls, or adds to it, moves the minor, and any other the patch.
+
+Once Lunatik or luaebpf needs something merged here that no release holds, the session that needs it cuts the release,
+then opens the pull request that moves that project's mount to it. The maintainer ordered each such release: it is
+the order the release skill and `RELEASE_OK=1` ask for. Any other release waits for an order of
+its own. A release of crater has no milestone to read, and no suite to run but its CI: the runs of the cut commit, or,
+where it has none, as a commit that moves the harness alone has none, those of the newest commit below it that has.
+
 ## Deciding what to change
 
 A constant either project needs is added to `autogen/specs.lua`.
