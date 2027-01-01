@@ -10,10 +10,10 @@
 -- lib/ alone, so a module that requires a Lua module from outside lib/ does not load
 package.path = arg[0]:gsub("[^/]*$", "../../lib/?.lua")
 
-local class   = require("class")
+local class   = require("crater.class")
 local command = require("crater.command")
 local shell   = require("crater.shell")
-local struct  = require("struct")
+local struct  = require("crater.struct")
 
 local USAGE <const> = "usage: sample [<option>...] <word>\n"
 

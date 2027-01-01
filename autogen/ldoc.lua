@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Generate LDoc stubs from autogen/specs.lua and the lists a project names.
@@ -41,7 +41,7 @@ local function doclines(spec, top)
 	if spec.struct then
 		return string.format("`%s` struct layouts.", top),
 			string.format("Layout descriptors (per-field offset/size/signedness) generated from "
-				.. "`<%s>`; consume via `require(\"struct\")`.", spec.header)
+				.. "`<%s>`; consume via `require(\"crater.struct\")`.", spec.header)
 	end
 	return provenance(spec),
 		string.format("Mirrors `%s*` defines in `<%s>`.", spec.prefix, spec.header)
