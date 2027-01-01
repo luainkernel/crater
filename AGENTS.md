@@ -13,7 +13,7 @@ cloned here (luainkernel/luaebpf#218).
 
 | Path | What lives there |
 |------|------------------|
-| `lib/` | the Lua modules both projects require: in the kernel and on the host, `crater.class`, the constructor their OOP modules share, and `crater.struct`, the codec of a C struct's layout; on the host alone, `crater.command`, the command line of their commands, and `crater.shell`, the quoting of a word for the shell |
+| `lib/` | the Lua modules both projects require: in the kernel and on the host, `crater.class`, the constructor their OOP modules share, and `crater.struct`, the codec of a C struct's layout; on the host alone, `crater.command`, the command line of their commands, and `crater.shell`, the quoting of a word for the shell and the reading of what a command prints |
 | `tests/` | the tests, which run on the host: `lib/contract.lua` holds each module of `lib/` to its contract; `ktap.sh` holds helpers of `lib.sh` to what they print; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `generator/` | the generator of a project's `linux.*` tables and its `lunatik.config`: `autogen.lua`, which writes them from the kernel's headers; what it reads, `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `doc/style/` | the style of both projects' sites: LDoc's template and stylesheet, the scripts and the fonts of a page, and the page GitHub Pages answers a missing path with; its `README.md` says what a project gives it and how a site is built |

@@ -265,6 +265,27 @@ local function quotes()
 	assert(output == word, string.format("the shell read %q for %q", output, word))
 end
 
+local function reads()
+	local output = shell.read("echo word")
+	assert(output == "word", string.format("shell.read answered %q", output))
+end
+
+local function keeps()
+	local output = shell.read("echo one; echo two >&2; echo")
+	assert(output == "one\ntwo\n", string.format("shell.read answered %q", output))
+end
+
+local function answersfailure()
+	local output, message = shell.read("echo broken >&2; false\n")
+	assert(output == nil and message == "broken", string.format("shell.read answered %s and %q", output, message))
+end
+
+local function unstarted()
+	local line = "true" .. string.rep(" ", 1 << 22) -- past MAX_ARG_STRLEN, so sh cannot be executed
+	local output, message = shell.read(line)
+	assert(output == nil and type(message) == "string", "a command that cannot start is not nil and a message")
+end
+
 local cases = {
 	{"class: class(t) returns t, and class{} and class() give a table with new", constructs},
 	{"class: an object finds the methods of its class", finds},
@@ -295,6 +316,10 @@ local cases = {
 	{"command: an error object that is not a string prints with no traceback", raisesobject},
 	{"command: run returns what its action returns, a nil before a value among them", returns},
 	{"shell: a quoted word that holds a quote reaches a command as it is", quotes},
+	{"shell: read answers what a command prints, without its newline", reads},
+	{"shell: read takes stderr too, and of several lines drops the last newline alone", keeps},
+	{"shell: read answers nil and what a command that failed printed", answersfailure},
+	{"shell: read answers nil and a message for a command that cannot start", unstarted},
 }
 
 local failed = false
