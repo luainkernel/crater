@@ -2,7 +2,7 @@
 -- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- Generate LDoc stubs from autogen/specs.lua and the lists a project names.
+-- Generate LDoc stubs from generator/specs.lua and the lists a project names.
 --
 -- The real autogen output (`linux/*.lua` of autogen.lua's `<OUT>`) only exists after a
 -- kernel build and its contents depend on the kernel version/arch. These
@@ -13,8 +13,8 @@
 -- deduces module names from the source path before honoring `@module` tags:
 -- under a source directory `lib`, `lib/linux/bpf.lua` resolves to `linux.bpf`.
 --
--- @script autogen/ldoc
--- @usage lua5.5 autogen/ldoc.lua <OUT> [<SPECS>...]
+-- @script generator/ldoc
+-- @usage lua5.5 generator/ldoc.lua <OUT> [<SPECS>...]
 
 local OUT = arg[1] or error("usage: lua5.5 " .. arg[0] .. " <OUT> [<SPECS>...]", 0)
 local DIR = arg[0]:match("^(.*)/") or "."
@@ -71,7 +71,7 @@ local function write_block(f, lines)
 	f:write("\n")
 end
 
-local HEADER = "-- auto-generated LDoc stub (see autogen/ldoc.lua) -- do not edit\n\n"
+local HEADER = "-- auto-generated LDoc stub (see generator/ldoc.lua) -- do not edit\n\n"
 
 for _, top in ipairs(order) do
 	local group = tops[top]

@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 -- Input for autogen.lua. A spec is one of two kinds. A constant spec carries
@@ -11,11 +11,11 @@
 -- autogen.lua.
 --
 -- The specs here are those every project gets; a project names lists of its own,
--- of the same form, on the command line of autogen.lua and autogen/ldoc.lua.
+-- of the same form, on the command line of autogen.lua and generator/ldoc.lua.
 --
 -- @field header the header, as `#include <>` names it
 -- @field module name of the resulting table, dotted for a nested one
--- @field desc   short LDoc description used by autogen/ldoc.lua
+-- @field desc   short LDoc description used by generator/ldoc.lua
 -- @field prefix constant prefix (constant specs)
 -- @field strip  false keeps `prefix` in the keys (constant specs)
 -- @field include the only names to take, a list, each without `prefix` (constant specs)

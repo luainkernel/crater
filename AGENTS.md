@@ -15,8 +15,7 @@ cloned here (luainkernel/luaebpf#218).
 |------|------------------|
 | `lib/` | the Lua modules both projects require: in the kernel and on the host, `crater.class`, the constructor their OOP modules share, and `crater.struct`, the codec of a C struct's layout; on the host alone, `crater.command`, the command line of their commands, and `crater.shell`, the quoting of a word for the shell |
 | `tests/` | the tests, which run on the host: `lib/contract.lua` holds each module of `lib/` to its contract; `ktap.sh` holds helpers of `lib.sh` to what they print; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
-| `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
-| `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
+| `generator/` | the generator of a project's `linux.*` tables and its `lunatik.config`: `autogen.lua`, which writes them from the kernel's headers; what it reads, `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
 | `doc/style/` | the style of both projects' sites: LDoc's template and stylesheet, the scripts and the fonts of a page, and the page GitHub Pages answers a missing path with; its `README.md` says what a project gives it and how a site is built |
 | `tests/doc/` | `site.sh`, which builds the site of `sample/`, a project with a name, releases and links of its own, with `doc/style/`, and reads its pages |
 | `lunatic/` | the rule `lunatic`, the compiler of kernel Lua bytecode, is built with |
@@ -43,17 +42,17 @@ kernel. Run the tests of `lib/` and of `tests/lib.sh` on the host, with no kerne
 
 A project that mounts crater generates its tables, and the LDoc pages of them, from its own build:
 
-    lua5.5 autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
-    lua5.5 autogen/ldoc.lua <OUT> [<SPECS>...]
+    lua5.5 generator/autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
+    lua5.5 generator/ldoc.lua <OUT> [<SPECS>...]
 
-* `<KBUILD>` is the build tree of the kernel whose headers `autogen.lua` reads, `/lib/modules/<release>/build` for an
-  installed one, and `<KERNEL_RELEASE>` its release, which each file names.
+* `<KBUILD>` is the build tree of the kernel whose headers `generator/autogen.lua` reads,
+  `/lib/modules/<release>/build` for an installed one, and `<KERNEL_RELEASE>` its release, which each file names.
 * `<OUT>` is the directory of the output, and nothing is written outside it. `autogen.lua` takes an absolute path,
   writes `linux/*.lua` and `lunatik/config.lua` there beside kbuild's own files, and removes the `linux/*.lua` an
   earlier run left. `ldoc.lua` writes the page of each of those tables in `<OUT>` itself, and removes nothing.
 * `<MODULES>` is one argument, the names `config.modules` lists, in full and split at blanks,
   to which crater adds none; it may be empty.
-* Each `<SPECS>` is a list of the project's own, of the form of `autogen/specs.lua`, which is always read first. The
+* Each `<SPECS>` is a list of the project's own, of the form of `generator/specs.lua`, which is always read first. The
   lists are read as one: a table whose rows come from two holds the rows of both.
 
 `.github/workflows/autogen.yml` runs both calls on the headers of three kernel series, with the shared list alone and
@@ -83,7 +82,7 @@ where it has none, as a commit that moves the harness alone has none, those of t
 
 ## Deciding what to change
 
-A constant either project needs is added to `autogen/specs.lua`.
+A constant either project needs is added to `generator/specs.lua`.
 
 A need of crater is read in the two projects that mount it, and a change to what they call is weighed in
 both.
