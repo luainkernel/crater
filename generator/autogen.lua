@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -29,17 +29,17 @@
 -- `extract` resolves them to integer values, `emit` writes the Lua output.
 -- `util` holds file/shell helpers shared across phases.
 --
--- The specs are those of autogen/specs.lua and of each `<SPECS>`, a file that
+-- The specs are those of generator/specs.lua and of each `<SPECS>`, a file that
 -- returns a list of the same form. `<OUT>` is an absolute path, since kbuild
 -- takes a relative one from the kernel's tree. `<MODULES>` is one argument, the
 -- names of `config.modules` split at blanks.
 --
 -- @script autogen
--- @usage lua5.5 autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
+-- @usage lua5.5 generator/autogen.lua <KBUILD> <KERNEL_RELEASE> <OUT> <MODULES> [<SPECS>...]
 
 local KBUILD, KERNEL, OUT, MODULES = arg[1], arg[2], arg[3], arg[4]
 
-local DIR = (arg[0]:match("^(.*)/") or ".") .. "/autogen"
+local DIR = arg[0]:match("^(.*)/") or "."
 
 local specs = dofile(DIR .. "/lists.lua").read(DIR, select(5, ...))
 

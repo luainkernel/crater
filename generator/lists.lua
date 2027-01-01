@@ -1,8 +1,8 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
--- The lists of specs autogen.lua and autogen/ldoc.lua generate from, read as one.
+-- The lists of specs autogen.lua and generator/ldoc.lua generate from, read as one.
 
 local lists = {}
 

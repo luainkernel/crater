@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 
@@ -66,7 +66,7 @@ jobs:
     - name: Generate the tables from both lists
       run: |
         # with no PWD, as sudo make runs it
-        env -u PWD lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" "first second" "$GITHUB_WORKSPACE/tests/autogen/specs.lua"
+        env -u PWD lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" "first second" "$GITHUB_WORKSPACE/tests/autogen/specs.lua"
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'local map_type = require("linux.bpf").map_type assert(map_type.HASH == 1 and map_type.RINGBUF == 27, "linux.bpf does not hold the rows of both lists")'
         lua5.5 -e 'local socket = require("linux.socket") assert(socket.ipproto.TCP == 6 and socket.tcp.NODELAY == 1, "linux.socket does not hold the rows of both lists")'
@@ -81,7 +81,7 @@ jobs:
     - name: Generate the tables from the shared list alone
       # in the output directory of the step above, so a table of the second list that the generator does not remove shows
       run: |
-        env -u PWD lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
+        env -u PWD lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
         tables=$(cd tables/linux && echo *)
         test "$tables" = "arphrd.lua bpf.lua btf.lua clock.lua crypto.lua dropreason.lua errno.lua eth.lua fsnotify.lua genl.lua iff.lua kbd.lua limits.lua netdev.lua netlink.lua nf.lua nl80211.lua notify.lua packet.lua ratelimit.lua rtnetlink.lua scx.lua signal.lua socket.lua stat.lua syscall.lua task.lua tc.lua tls.lua vt.lua xdp.lua" || { echo "the shared list alone gave $tables"; exit 1; }
         export LUA_PATH="$PWD/tables/?.lua"
@@ -96,33 +96,33 @@ jobs:
         touch -r "$header" date
         echo '#define ENEWCODE 200' >> "$header"
         touch -r date "$header"
-        lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
+        lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" ""
         export LUA_PATH="$PWD/tables/?.lua"
         lua5.5 -e 'assert(require("linux.errno").ENEWCODE == 200, "the tables are those of the earlier kernel")'
     - name: Refuse an output directory that is not absolute
       # kbuild would build the directory of that name of the kernel tree, or with none named the tree itself
       run: |
         for out in "" lib; do
-          refusal=$(lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$out" "" 2>&1) && status=0 || status=$?
+          refusal=$(lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$out" "" 2>&1) && status=0 || status=$?
           [[ $status = 1 && $refusal = *usage:* ]] || { echo "autogen.lua did not refuse the output directory '$out': $refusal"; exit 1; }
         done
     - name: Generate the pages
       run: |
         echo 'return { { header = "uapi/linux/none.h", prefix = "NONE_", module = "none" } }' > none.lua
-        lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua" both/linux "$GITHUB_WORKSPACE/tests/autogen/specs.lua" none.lua
+        lua5.5 "$GITHUB_WORKSPACE/generator/ldoc.lua" both/linux "$GITHUB_WORKSPACE/tests/autogen/specs.lua" none.lua
         test -f both/linux/none.lua || { echo "ldoc.lua read one list of the two named"; exit 1; }
-        lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua" shared/linux
+        lua5.5 "$GITHUB_WORKSPACE/generator/ldoc.lua" shared/linux
         for name in ipproto tcp; do
           grep -qx -- "-- @table $name" both/linux/socket.lua || { echo "the page of linux.socket from both lists has no $name"; exit 1; }
         done
         pages=$(cd shared/linux && echo *)
         test "$pages" = "$(cd tables/linux && echo *)" || { echo "the shared list alone gave the pages $pages"; exit 1; }
         if grep -x -- '-- @table tcp' shared/linux/socket.lua; then echo "the shared list alone gave a page of the second list"; exit 1; fi
-        if lua5.5 "$GITHUB_WORKSPACE/autogen/ldoc.lua"; then echo "ldoc.lua ran with no output directory named"; exit 1; fi
+        if lua5.5 "$GITHUB_WORKSPACE/generator/ldoc.lua"; then echo "ldoc.lua ran with no output directory named"; exit 1; fi
     - name: Stop at a header the kernel lacks
       # which no row marks optional, so an empty table would pass for the kernel's
       run: |
-        if lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" "" none.lua; then
+        if lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$KERNEL_BUILD" "$KERNEL_RELEASE" "$PWD/tables" "" none.lua; then
           echo "autogen.lua went on past a header the kernel lacks"; exit 1
         fi
     - name: Generate the tables of a big-endian tree
@@ -135,7 +135,7 @@ jobs:
         "$KERNEL_SRC/scripts/config" --file "$BE/.config" -e CPU_BIG_ENDIAN -d CPU_LITTLE_ENDIAN
         make -C "$KERNEL_SRC" O="$BE" olddefconfig
         make -j$(nproc) -C "$KERNEL_SRC" O="$BE" modules_prepare
-        lua5.5 "$GITHUB_WORKSPACE/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" ""
+        lua5.5 "$GITHUB_WORKSPACE/generator/autogen.lua" "$BE" "$KERNEL_RELEASE" "$PWD/be-tables" ""
         lua5.5 -e 'local config = require("lunatik.config") assert(config.cpu_big_endian == true and config.efficient_unaligned_access == false, string.format("the big-endian MIPS tree read as cpu_big_endian = %s, efficient_unaligned_access = %s", config.cpu_big_endian, config.efficient_unaligned_access))'
         lua5.5 -e 'local errno = require("linux.errno") assert(errno.ENOSYS == 89, string.format("the big-endian MIPS tree read as ENOSYS = %s", errno.ENOSYS))'
         lua5.5 -e 'local socket = require("linux.socket") assert(socket.sol.SOCKET == 0xffff and socket.so.REUSEADDR == 4, string.format("the big-endian MIPS tree read as sol.SOCKET = %s, so.REUSEADDR = %s", socket.sol.SOCKET, socket.so.REUSEADDR))'
