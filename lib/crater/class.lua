@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2023-2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2023-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -9,9 +9,9 @@
 -- it gains a `:new` constructor that wires `__index`/`__close` and sets the
 -- class as the metatable of new objects, serving both to build instances and to
 -- derive specializations (subclasses that inherit the methods).
--- @module class
+-- @module crater.class
 -- @usage
--- local class = require("class")
+-- local class = require("crater.class")
 --
 -- local Point = class{}
 -- function Point:sum() return self.x + self.y end

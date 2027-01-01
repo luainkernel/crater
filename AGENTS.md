@@ -13,7 +13,7 @@ cloned here (luainkernel/luaebpf#218).
 
 | Path | What lives there |
 |------|------------------|
-| `lib/` | the Lua modules both projects require: in the kernel and on the host, `class`, the constructor their OOP modules share, and `struct`, the codec of a C struct's layout; on the host alone, `crater.command`, the command line of their commands, and `crater.shell`, the quoting of a word for the shell |
+| `lib/` | the Lua modules both projects require: in the kernel and on the host, `crater.class`, the constructor their OOP modules share, and `crater.struct`, the codec of a C struct's layout; on the host alone, `crater.command`, the command line of their commands, and `crater.shell`, the quoting of a word for the shell |
 | `tests/` | the tests, which run on the host: `lib/contract.lua` holds each module of `lib/` to its contract; `ktap.sh` holds helpers of `lib.sh` to what they print; and `autogen/specs.lua`, a second list, which stands for a project's own and the CI reads |
 | `autogen.lua` | generates a project's `linux.*` tables and its `lunatik.config` from the kernel's headers |
 | `autogen/` | what the generator reads: `specs.lua`, the shared list of constants, `lists.lua`, which reads it with a project's own, and `Kbuild`, copied to where the output goes; and `ldoc.lua`, which writes the LDoc pages of the tables with no kernel |
@@ -30,10 +30,10 @@ cloned here (luainkernel/luaebpf#218).
 
 crater installs nothing: each project that mounts it installs what it uses, under its own name.
 
-The modules of `lib/` are found on the Lua path, as `require("class")` or `require("crater.command")`; none of them may
-require a module of either project. Put a new one in `lib/crater/`: the name says in a script where the module comes
-from, and no other package of the host takes it. Use no float in `class` and `struct`: they run on the kernel's Lua
-too, which has none. `crater.command` and `crater.shell` run on the host's Lua 5.5 alone: do not install them for the
+The modules of `lib/` are found on the Lua path, as `require("crater.class")`; none of them may require a module of
+either project. Put a new one in `lib/crater/`: the name says in a script where the module comes from, and no other
+package of the host takes it. Use no float in `crater.class` and `crater.struct`: they run on the kernel's Lua too,
+which has none. `crater.command` and `crater.shell` run on the host's Lua 5.5 alone: do not install them for the
 kernel. Run the tests of `lib/` and of `tests/lib.sh` on the host, with no kernel module:
 
     lua5.5 tests/lib/contract.lua

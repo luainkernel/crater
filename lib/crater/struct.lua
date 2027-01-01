@@ -1,5 +1,5 @@
 --
--- SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+-- SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 -- SPDX-License-Identifier: MIT OR GPL-2.0-only
 --
 
@@ -8,9 +8,9 @@
 -- once and returns a codec exposing `pack`/`unpack`/`size`. A codec also reads a struct where it lies, a
 -- field at a time and by name, through a view over a `data` object, Lunatik's byte buffer, which
 -- `getuint16` and the like read at offsets from 0.
--- @module struct
+-- @module crater.struct
 -- @usage
--- local struct = require("struct")
+-- local struct = require("crater.struct")
 -- local layout = {size = 8, fields = {{name = "len", offset = 0, size = 4},
 --   {name = "flags", offset = 4, size = 2}}}
 -- local header = struct(layout)
