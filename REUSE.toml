@@ -11,8 +11,13 @@ SPDX-FileCopyrightText = "(c) 2026-2027 Ring Zero Desenvolvimento de Software LT
 SPDX-License-Identifier = "MIT OR GPL-2.0-only"
 
 [[annotations]]
-path = [".gitignore", ".gitmodules", ".claude/.gitignore", ".claude/settings.json"]
+path = [".gitignore", ".gitmodules", ".claude/.gitignore"]
 SPDX-FileCopyrightText = "(c) 2026 Ring Zero Desenvolvimento de Software LTDA"
+SPDX-License-Identifier = "MIT OR GPL-2.0-only"
+
+[[annotations]]
+path = ".claude/settings.json"
+SPDX-FileCopyrightText = "(c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA"
 SPDX-License-Identifier = "MIT OR GPL-2.0-only"
 
 [[annotations]]
