@@ -1,13 +1,13 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # Holds helpers of lib.sh to what they print and the status a script ends with. Each case is a script
 # that sources lib.sh in a shell of its own and is held to its whole standard output and status. This
 # script does not source it, so no helper under test counts or prints a verdict. Needs no kernel module:
-# dmesg, the CLI, the kernel's configuration and the core's srcversion are stubbed, and a case reads a
-# task's /proc files and a tracing instance's trace from a directory of its own.
+# dmesg, ip, bpftool, the CLI, the kernel's configuration and the core's srcversion are stubbed, and a case
+# reads a task's /proc files and a tracing instance's trace from a directory of its own.
 # Prints KTAP and exits 1 if a case fails.
 # Usage: bash tests/ktap.sh
 
@@ -18,6 +18,8 @@ unset CLI CONFIG SRCVERSION SCRIPT TRIES
 
 stubs='
 dmesg() { echo "dmesg $*"; }
+ip() { echo "ip $*"; }
+bpftool() { echo "bpftool $*"; }
 lunatik() { echo "lunatik $*"; }
 zcat() { echo "$CONFIG"; }
 cat() { [ "$1" = /sys/module/lunatik/srcversion ] && [ -n "$SRCVERSION" ] && echo "$SRCVERSION"; }
@@ -170,6 +172,71 @@ lacking CONFIG_BUILTIN CONFIG_FIRST CONFIG_SECOND; echo "status $?"
 lacking CONFIG_BUILTIN; echo "status $?"' \
 'CONFIG_FIRST
 status 0
+status 1'
+
+holds "veth_add creates the pair and brings both ends up" 0 '
+veth_add dev0 dev1; echo "status $?"
+ip() { echo "ip $*"; return 1; }; veth_add dev0 dev1; echo "status $?"
+ip() { echo "ip $*"; [ "$2 $3" != "set dev0" ]; }; veth_add dev0 dev1; echo "status $?"' \
+'ip link add dev0 type veth peer name dev1
+ip link set dev0 up
+ip link set dev1 up
+status 0
+ip link add dev0 type veth peer name dev1
+status 1
+ip link add dev0 type veth peer name dev1
+ip link set dev0 up
+status 1'
+
+holds "veth_del removes both ends, and is quiet where either is gone" 0 '
+exec 2>&1
+ip() { echo "ip $*"; echo "Cannot find device" >&2; return 1; }
+veth_del dev0 dev1; echo "status $?"' \
+'ip link del dev0
+ip link del dev1
+status 0'
+
+holds "dev_progs prints the programs of the device, by XDP in each mode or by tcx" 0 '
+exec 2>&1
+bpftool() {
+	echo "bpftool $*" >&2
+	printf "%s\n" "xdp:" "dev0(5) generic id 41 driver id 42 offload id 43" "" \
+		"tc:" "dev0(5) tcx/ingress pass prog_id 44 link_id 7" "" \
+		"netfilter:" "	NFPROTO_INET NF_INET_LOCAL_IN prio 0  prog_id 99"
+}
+dev_progs dev0; echo "status $?"
+bpftool() { printf "%s\n" "xdp:" "" "tc:" ""; }; dev_progs dev0; echo "status $?"' \
+'bpftool net show dev dev0
+41
+42
+43
+44
+status 0
+status 1'
+
+holds "ktap_refused passes a run that exited and said as expected, and left nothing" 0 '
+ktap_refused "a case" 2 "no (device|peer)" 2 "error: no peer" ""; echo "status $?"; ktap_totals' \
+'ok 1 a case
+status 0
+# Totals: pass:1 fail:0 skip:0'
+
+holds "ktap_refused fails a run on its status, then its message, then what it left" 0 '
+ktap_refused "its status" 1 "refused" 0 "started" " a pin root"; echo "status $?"
+ktap_refused "its message" 1 "refused" 1 "usage:
+ run" " a pin root"; echo "status $?"
+ktap_refused "its residue" 1 "refused" 1 "refused" " a pin root a program on dev0"; echo "status $?"' \
+'# the run exited 0, not 1
+# started
+not ok 1 its status
+status 1
+# the message does not match '\''refused'\''
+# usage:
+#  run
+not ok 2 its message
+status 1
+# the run left a pin root a program on dev0
+# refused
+not ok 3 its residue
 status 1'
 
 # pid 2 is preempted under schedule, pid 3 sleeps under functions whose names contain it, and there is no pid 4
