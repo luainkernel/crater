@@ -108,6 +108,22 @@ dev_progs() {
 	bpftool net show dev "$1" | sed '/^netfilter:/,$d' | grep -oP '((driver|generic|offload) id|prog_id) \K[0-9]+'
 }
 
+# bpf_reason prints the first thing the host lacks to run a BPF case, and nothing where it lacks none
+bpf_reason() {
+	command -v bpftool > /dev/null || { echo "bpftool is not installed"; return; }
+	mountpoint -q /sys/fs/bpf || { echo "/sys/fs/bpf is not mounted"; return; }
+	[ -r /sys/kernel/btf/vmlinux ] || echo "the kernel publishes no BTF"
+}
+
+# bpf_residue <root> <device> prints what a refused run left behind, each item after a space as ktap_refused
+# takes it: <root>, the directory of its pins, and a program on <device>
+bpf_residue() {
+	local left=
+	[ -d "$1" ] && left="$left a pin root"
+	[ -n "$(dev_progs "$2")" ] && left="$left a program on $2"
+	echo "$left"
+}
+
 # builds the C peer <source> into <binary>; fails where there is no gcc or it does not build
 build_peer() { command -v gcc > /dev/null 2>&1 && gcc -O2 -o "$2" "$1" 2>/dev/null; }
 

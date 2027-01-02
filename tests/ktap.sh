@@ -6,8 +6,8 @@
 # Holds helpers of lib.sh to what they print and the status a script ends with. Each case is a script
 # that sources lib.sh in a shell of its own and is held to its whole standard output and status. This
 # script does not source it, so no helper under test counts or prints a verdict. Needs no kernel module:
-# dmesg, ip, bpftool, the CLI, the kernel's configuration and the core's srcversion are stubbed, and a case
-# reads a task's /proc files and a tracing instance's trace from a directory of its own.
+# dmesg, ip, bpftool, mountpoint, the CLI, the kernel's configuration, its BTF and the core's srcversion are
+# stubbed, and a case reads a task's /proc files and a tracing instance's trace from a directory of its own.
 # Prints KTAP and exits 1 if a case fails.
 # Usage: bash tests/ktap.sh
 
@@ -213,6 +213,27 @@ bpftool() { printf "%s\n" "xdp:" "" "tc:" ""; }; dev_progs dev0; echo "status $?
 44
 status 0
 status 1'
+
+holds "bpf_reason names the first thing a BPF case lacks, and nothing where the host has all" 0 '
+[() { test "$*" = "-r /sys/kernel/btf/vmlinux ]"; }
+mountpoint() { test "$*" = "-q /sys/fs/bpf"; }; bpf_reason
+[() { return 1; }; bpf_reason
+mountpoint() { return 1; }; bpf_reason
+unset -f bpftool; PATH=/dev/null; bpf_reason' \
+'the kernel publishes no BTF
+/sys/fs/bpf is not mounted
+bpftool is not installed'
+
+holds "bpf_residue prints the pin root and the program a run left, and nothing where it left none" 0 '
+dev_progs() { test "$1" = dev0 && echo "$progs"; }
+bpf_residue /nonexistent dev0
+bpf_residue / dev0
+progs=41; bpf_residue /nonexistent dev0
+bpf_residue / dev0' \
+'
+ a pin root
+ a program on dev0
+ a pin root a program on dev0'
 
 holds "ktap_refused passes a run that exited and said as expected, and left nothing" 0 '
 ktap_refused "a case" 2 "no (device|peer)" 2 "error: no peer" ""; echo "status $?"; ktap_totals' \
