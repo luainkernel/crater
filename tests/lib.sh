@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# SPDX-FileCopyrightText: (c) 2026 Ring Zero Desenvolvimento de Software LTDA
+# SPDX-FileCopyrightText: (c) 2026-2027 Ring Zero Desenvolvimento de Software LTDA
 # SPDX-License-Identifier: MIT OR GPL-2.0-only
 #
 # KTAP helpers and lunatik test utilities.
@@ -89,6 +89,23 @@ nsim_add() {
 nsim_del() {
 	[ -e "$NSIM/devices/netdevsim$1" ] && echo "$1" > "$NSIM/del_device"
 	[ "$NSIM_LOADED" = 1 ] && modprobe -r netdevsim 2>/dev/null
+}
+
+# a veth pair for a case: veth_add <dev> <peer> creates it and brings both ends up, and veth_del <dev> <peer>
+# deletes by each name, so that the pair goes even where only one of the names is found
+veth_add() {
+	ip link add "$1" type veth peer name "$2" || return 1
+	ip link set "$1" up && ip link set "$2" up
+}
+veth_del() {
+	ip link del "$1" 2>/dev/null
+	ip link del "$2" 2>/dev/null || true
+}
+
+# dev_progs <device> prints the id of each program the device carries by XDP or by tcx; bpftool prints
+# an XDP one as `<mode> id` and a tcx one as `prog_id`, and lists the netfilter links under any device
+dev_progs() {
+	bpftool net show dev "$1" | sed '/^netfilter:/,$d' | grep -oP '((driver|generic|offload) id|prog_id) \K[0-9]+'
 }
 
 # builds the C peer <source> into <binary>; fails where there is no gcc or it does not build
@@ -193,6 +210,26 @@ served_case() {
 		[ -n "$output" ] && echo "$output"
 		ktap_fail "$name"
 	fi
+}
+
+# the verdict of a run that has to be refused: ktap_refused <title> <expected> <pattern> <status> <output>
+# <left> passes the case where the run exited <expected>, its <output> matches the ERE <pattern> and <left>,
+# what it left behind, each item after a space, is empty
+ktap_refused() {
+	local title=$1 expected=$2 pattern=$3 status=$4 output=$5 left=$6
+	if [ "$status" -ne "$expected" ]; then
+		comment "the run exited $status, not $expected"
+	elif ! grep -qE "$pattern" <<< "$output"; then
+		comment "the message does not match '$pattern'"
+	elif [ -n "$left" ]; then
+		comment "the run left$left"
+	else
+		ktap_pass "$title"
+		return 0
+	fi
+	comment "$output"
+	ktap_fail "$title"
+	return 1
 }
 
 # lacks <option>: the kernel's configuration, where it can be read, sets <option> neither y nor m
